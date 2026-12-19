@@ -1,4 +1,4 @@
-<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-XKK7kgyggeb9ymDLn2431l1m57yepXfXlLu1aSycfoceMopQXwgqjDRe0CAYKxUB' https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://avoin-karttakuva.maanmittauslaitos.fi https://cdn.jsdelivr.net; connect-src 'self' blob: data: https://avoin-karttakuva.maanmittauslaitos.fi https://avoin-paikkatieto.maanmittauslaitos.fi; worker-src 'self' blob:; font-src 'self' data:; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OmaKartta 0.6</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#173b30"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js" crossorigin="anonymous" integrity="sha384-ll8qH0IE3im19Dtlr1jtv5fdy+gm+0bx8T4+OYxPeJpc6PO1XLNFnyvdzaKJ78bU"></script><style>body{margin:0;font:15px system-ui;background:#f4f6f4;color:#173b30}header,section{padding:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}header{background:#173b30;color:white}button,input,select{font:inherit;padding:9px;border:1px solid #aab9b1;border-radius:8px}button{background:white;color:#173b30}button.active{background:#176b50;color:white}#map{height:60dvh;min-height:250px}#status{padding:9px 12px;background:#e4f3ec;color:#123e31;font-weight:600;line-height:1.4;overflow-wrap:anywhere;border-bottom:1px solid #b5d5c7}small{display:block;padding:8px}dialog{max-width:85vw;border:0;border-radius:12px}input{max-width:85vw}.label{background:transparent;border:0;box-shadow:none;color:#a00052;font-weight:bold;text-shadow:1px 1px white,-1px -1px white}
+<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha384-4xiM6CIel8yAsqqZVWb4ri9Hdpi5l2PWdz5DJpJhOjhLXP3ihRI0tluSaf7JYlUa' https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://avoin-karttakuva.maanmittauslaitos.fi https://cdn.jsdelivr.net; connect-src 'self' blob: data: https://avoin-karttakuva.maanmittauslaitos.fi https://avoin-paikkatieto.maanmittauslaitos.fi; worker-src 'self' blob:; font-src 'self' data:; manifest-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OmaKartta 0.6.1</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#173b30"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js" crossorigin="anonymous" integrity="sha384-ll8qH0IE3im19Dtlr1jtv5fdy+gm+0bx8T4+OYxPeJpc6PO1XLNFnyvdzaKJ78bU"></script><style>body{margin:0;font:15px system-ui;background:#f4f6f4;color:#173b30}header,section{padding:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}header{background:#173b30;color:white}button,input,select{font:inherit;padding:9px;border:1px solid #aab9b1;border-radius:8px}button{background:white;color:#173b30}button.active{background:#176b50;color:white}#map{height:60dvh;min-height:250px}#status{padding:9px 12px;background:#e4f3ec;color:#123e31;font-weight:600;line-height:1.4;overflow-wrap:anywhere;border-bottom:1px solid #b5d5c7}small{display:block;padding:8px}dialog{max-width:85vw;border:0;border-radius:12px}input{max-width:85vw}.label{background:transparent;border:0;box-shadow:none;color:#a00052;font-weight:bold;text-shadow:1px 1px white,-1px -1px white}
 .peg-hit{display:grid;place-items:center;background:transparent;border:none}
 .peg-hit::before{content:"";box-sizing:border-box;width:16px;height:16px;border:3px solid #a00052;border-radius:50%;background:white}
 .peg-hit.chosen::before{background:#ffbf21;border-color:#41203b;box-shadow:0 0 0 3px white,0 0 0 6px #a00052}
@@ -130,7 +130,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 #parcelAddress{display:block;max-height:6em;overflow:auto;font-weight:500;white-space:pre-line}
 #parcelInfo>div{min-width:0}
 #offlineOpen{min-height:44px}
-</style><body class="sealed"><p id="bootNotice" role="status">Avataan OmaKarttaa… Jos kartta ei avaudu, tarkista verkkoyhteys ja lataa sivu uudelleen. Älä tyhjennä selaimen tietoja.</p><header><div class="brand"><b>OmaKartta</b> <button id="versionBtn" data-fn="x000" aria-label="Versio 0.6 ja päivitystiedot">0.6</button></div><span id="gps">GPS pois</span><button hidden id="gpsStop" data-fn="x001">GPS pois</button><nav><button data-fn="x002">↗ Jaa sovellus</button><button data-fn="x003">Ohje</button><button data-fn="x004">Asetukset</button></nav></header>
+</style><body class="sealed"><p id="bootNotice" role="status">Avataan OmaKarttaa… Jos kartta ei avaudu, tarkista verkkoyhteys ja lataa sivu uudelleen. Älä tyhjennä selaimen tietoja.</p><header><div class="brand"><b>OmaKartta</b> <button id="versionBtn" data-fn="x000" aria-label="Versio 0.6.1 ja päivitystiedot">0.6.1</button></div><span id="gps">GPS pois</span><button hidden id="gpsStop" data-fn="x001">GPS pois</button><nav><button data-fn="x002">↗ Jaa sovellus</button><button data-fn="x003">Ohje</button><button data-fn="x004">Asetukset</button></nav></header>
 <section><button id="offlineOpen">Offline-kartat</button><button id="addrOpen">Osoitehaku</button><button id="placeOpen">Paikannimihaku</button><button data-fn="x005">◎ Paikanna</button><select id="base" data-fn="x006"><option value="terrain">Maastokartta</option><option value="vector">Maastokartta HD</option><option value="photo">Ilmakuva</option><option value="hd">Ilmakuva HD</option><option value="ir">Vääräväri-ilmakuva</option></select><label><input id="bounds" type="checkbox" checked data-fn="x007"> Rajat</label><label><input id="ids" type="checkbox" checked data-fn="x008"> Tunnukset</label><label><input id="marks" type="checkbox" checked data-fn="x009"> Pyykit</label></section><div id="hdNote" role="status" hidden></div><div id="offlineStrip" hidden><span id="offTitle"></span><button id="netBtn">Verkkoon</button></div><div id="view"><div id="map"></div><div id="parcelInfo" hidden><div><span id="parcelText" role="status"></span><span id="parcelAddress" role="status"></span></div><button aria-label="Sulje kiinteistötiedot" data-fn="x010">✕</button></div><div id="tools">
 <button id="compass" data-fn="x011" aria-label="Ota kompassi käyttöön"><span id="rose">N<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#edf2f1"/><path d="M16 2l-4 9h8z" fill="#b22038"/><path id="needle" d="M16 4L8 26l8-5 8 5z" fill="#1356bf" visibility="hidden"/></svg></span><span id="heading">Kompassi</span></button>
 <button id="followBtn" aria-pressed="false" data-fn="x012">◎ Seuraa</button>
@@ -153,7 +153,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <label>Väri<select id="pinColor"><option value="green">Vihreä</option><option value="blue">Sininen</option><option value="red">Punainen</option><option value="purple">Violetti</option><option value="orange">Oranssi</option></select></label>
 <output id="pinPreview"></output><footer><button type="button" data-fn="x027">Peruuta</button><button type="submit">Tallenna</button></footer></form></dialog>
 <dialog id="security" class="sheet" aria-labelledby="securityTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="securityTitle">Tietoturva ja asetukset</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="securityTitle">Tietoturva ja asetukset</h2>
 <button class="primary" data-fn="x028">API-avain ja käyttöönotto</button>
 <p id="vaultInfo"></p>
 <button id="lockNow" data-fn="x029">Lukitse nyt</button>
@@ -171,14 +171,14 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <button class="danger" data-fn="x033">Poista kaikki omat tiedot</button>
 <button data-fn="x034">Sulje</button></dialog>
 <dialog id="gate" class="sheet" aria-labelledby="gateTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="gateTitle">Avaa OmaKartta</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="gateTitle">Avaa OmaKartta</h2>
 <form id="unlockForm"><label>PIN-koodi<input id="unlockCode" type="password" maxlength="16" inputmode="numeric" autocomplete="off" required></label>
 <button class="primary" id="unlockBtn">Avaa</button></form>
 <p role="status" id="gateStatus"></p>
 <details id="forgot"><summary>Unohditko PIN-koodin?</summary><p>Koodia ei voi palauttaa. Voit aloittaa alusta poistamalla tämän sovelluksen paikalliset tiedot.</p><button class="danger" data-fn="x035">Poista kaikki omat tiedot</button></details>
 </dialog>
 <dialog id="privacy" class="sheet" aria-labelledby="privacyTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="privacyTitle">Tietosuojaseloste</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="privacyTitle">Tietosuojaseloste</h2>
 <p><b>Tallennus laitteella.</b> OmaKartta tallentaa API-avaimen, omat pisteet, mittaukset ja tallennetut reitit tämän selaimen tai verkkoapin salattuun säilöön. Ilman PIN-koodia selain voi avata sen automaattisesti. PIN suojaa tallennettuja tietoja, ei jo avoinna olevaa karttaa. Älä käytä laitetta, johon et luota.</p>
 <p><b>Paikannus.</b> Paikanna, Seuraa ja reitin tallennus käyttävät luvallasi sijaintia. GPS pois katkaisee OmaKartan paikannuksen ja keskeyttää käynnissä olevan reitin. Karttanäkymä voi jäädä viimeiseen sijaintiin. Kompassi voi käyttää puhelimen suunta-anturia.</p>
 <p><b>Verkkopalvelut.</b> GitHub Pages toimittaa sovelluksen ja jsDelivr karttakirjastoja. Maanmittauslaitokselle lähetetään palvelupyynnöissä oma API-avain, kartta-alueita, osoite- ja paikannimihaun hakuteksti, kiinteistötunnuksia ja paikannusta käytettäessä mahdollisesti sijainnin perusteella rajattuja alueita. Palvelut saavat IP-osoitteen ja voivat käsitellä lokitietoja omien ehtojensa mukaan. Avainta voi esiintyä karttapyyntöjen osoitteissa. OmaKartta ei lähetä tallennettuja reittejä tai pisteiden nimiä yhteiseen tietokantaan.</p>
@@ -208,7 +208,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <button type="button" data-fn="x041">Takaisin</button></form>
 <button data-fn="x042">Sulje</button></dialog>
 <dialog id="shareBox" class="sheet" aria-labelledby="shareTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="shareTitle">Jaa sovellus</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="shareTitle">Jaa sovellus</h2>
 <p>Toinen käyttäjä voi lukea koodin puhelimen kameralla tai avata lähettämäsi linkin.</p>
 <img id="qrCode" alt="QR-koodi OmaKartan julkiseen osoitteeseen" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAApAAAAKQCAAAAAAN3hWMAAAhtklEQVR4nO2SQZLEyA0D9/+ftq+OUYyp3ASr2D3ElSowAfGf/6xWg/TPbYDV6n+1B7kapT3I1SjtQa5GaQ9yNUp7kKtR2oNcjdIe5GqU9iBXo7QHuRqlPcjVKO1BrkZpD3I1SnuQq1Hag1yN0h7kapT2IFejtAe5GqU9yNUo7UGuRmkPcjVKe5CrUdqDXI3SHuRqlPYgV6O0B7kapT3I1SjtQa5GaQ9yNUp7kKtR2oNcjdIe5GqU9iBXo7QHuRqlPcjVKO1BrkZpD3I1SnuQq1Hag1yN0h7kapT2IFejtAe5GqU9yNUo7UGuRmkPcjVKe5CrUdqDXI3SHuRqlPYgV6O0B7kapT3I1SjtQa5GaQ9yNUp7kKtR2oNcjdIe5GqU9iBXo7QHuRqlPcjVKO1BrkZpD3I1SnuQq1Hag1yNkj7Ifw7L8nTnq97TfZTX8ltp3m8LbN/bfNV7uo/yWn4rzfttge17m696T/dRXstvpXm/LbB9b/NV7+k+ymv5rTTvtwW2722+6j3dR3ktv5Xm/bbA9r3NV72n+yiv5bfSvN8W2L63+ar3dB/ltfxWmvfbAtv3Nl/1nu6jvJbfSvN+W2D73uar3tN9lNfyW2nebwts39t81Xu6j/JafivN+22B7Xubr3pP91Fey2+leb8tsH1v81Xv6T7Ka/mtNO+3Bbbvbb7qPd1HeS2/leb9tsD2vc1Xvaf7KK/lt9K83xbYvrf5qvd0H+W1/Faa99sC2/c2X/We7qO8lt9K86YDWz/qb/fTgu0Pot9bfZr/HmT4oOx7yk/zTfffgwwflH1P+Wm+6f57kOGDsu8pP8033X8PMnxQ9j3lp/mm++9Bhg/Kvqf8NN90/z3I8EHZ95Sf5pvuvwcZPij7nvLTfNP99yDDB2XfU36ab7r/HmT4oOx7yk/zTfffgwwflH1P+Wm+6f57kOGDsu8pP8033X8PMnxQ9j3lp/mm++9Bhg/Kvqf8NN90/z3I8EHZ95Sf5pvuvwcZPij7nvLTfNP92w8y/QMtL81zW5TXzikP5S3zaIMPC0zz3BbltXPKQ3nLPNrgwwLTPLdFee2c8lDeMo82+LDANM9tUV47pzyUt8yjDT4sMM1zW5TXzikP5S3zaIMPC0zz3BbltXPKQ3nLPNrgwwLTPLdFee2c8lDeMo82+LDANM9tUV47pzyUt8yjDT4sMM1zW5TXzikP5S3zaIMPC0zz3BbltXPKQ3nLPNrgwwLTPLdFee2c8lDeMo82+LDANM9tUV47pzyUt8yjDT4sMM1zW5TXzikP5S3zaIMPC0zz3BbltXPKQ3nLPNrgwwLTPLdFee2c8lDeMo82+LDANM9tUV47pzyUt8yjDS4HtvttvrSm9WP9cX5tcDmw3W/zpTWtH+uP82uDy4HtfpsvrWn9WH+cXxtcDmz323xpTevH+uP82uByYLvf5ktrWj/WH+fXBpcD2/02X1rT+rH+OL82uBzY7rf50prWj/XH+bXB5cB2v82X1rR+rD/Orw0uB7b7bb60pvVj/XF+bXA5sN1v86U1rR/rj/Nrg8uB7X6bL61p/Vh/nF8bXA5s99t8aU3rx/rj/NrgcmC73+ZLa1o/1h/n1waXA9v9Nl9a0/qx/ji/Nrgc2O63+dKa1o/1x/m1weXAdr/Nl9a0fqw/zq8NLgdO76d83f3Qfen99L3m1QaXA6f3U77ufui+9H76XvNqg8uB0/spX3c/dF96P32vebXB5cDp/ZSvux+6L72fvte82uBy4PR+ytfdD92X3k/fa15tcDlwej/l6+6H7kvvp+81rza4HDi9n/J190P3pffT95pXG1wOnN5P+br7ofvS++l7zasNLgdO76d83f3Qfen99L3m1QaXA6f3U77ufui+9H76XvNqg8uB0/spX3c/dF96P32vebXB5cDp/ZSvux+6L72fvte82uBy4PR+ytfdD92X3k/fa15tcDlwej/l6+6H7kvvp+81rza4HDi9n/J190P3pffT95pXG1wOnN5P+br7ofvS++l7zasNwkBpf1t4tz99b/1pPppf+00DSvvbH9rtT99bf5qP5td+04DS/vaHdvvT99af5qP5td80oLS//aHd/vS99af5aH7tNw0o7W9/aLc/fW/9aT6aX/tNA0r72x/a7U/fW3+aj+bXftOA0v72h3b70/fWn+aj+bXfNKC0v/2h3f70vfWn+Wh+7TcNKO1vf2i3P31v/Wk+ml/7TQNK+9sf2u1P31t/mo/m137TgNL+9od2+9P31p/mo/m13zSgtL/9od3+9L31p/lofu03DSjtb39otz99b/1pPppf+00DSvvbH9rtT99bf5qP5td+04DS/vaHdvvT99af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">
 <input id="shareLink" readonly aria-label="Sovelluksen osoite" value="https://omakartta.github.io/OmaKartta/" data-fn="x043">
@@ -218,13 +218,13 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <p id="shareResult" role="status"></p><p>Jaetaan vain sovelluksen osoite. Sijaintisi, avaimesi ja tallenteesi jäävät pois. Jokainen käyttäjä hankkii oman maksuttoman avaimen.</p>
 <button data-fn="x046">Sulje</button></dialog>
 <dialog id="guideBox" class="sheet" aria-labelledby="guideTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="guideTitle">Käyttöohje</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="guideTitle">Käyttöohje</h2>
 <button class="primary" data-fn="x047">Avaa käyttöönotto</button>
-<details id="changes"><summary>Versio 0.6 · Mitä uutta?</summary><p>Nimetyt offline-alueet sekä palstan rakennusosoitteet kiinteistöhaussa ja tunnusta napautettaessa.</p><b>0.5.1</b><p>Hakutuloksen voi tallentaa omaksi pisteeksi tai näyttää suoran etäisyyden ja suunnan. Paikannimihaku löytää esimerkiksi järviä ja kyliä. Osoitehaku näyttää rakennusosoitteen tai arvioidun sijainnin kartalla.</p><b>0.5</b><p>Salatut varmuuskopiot ja GPX-siirrot löytyvät Omista tallenteista. Kartan alta löydät aineistojen lähteet ja hakuajankohdan.</p><b>0.4.1</b><p>Salattu tallennus, valinnainen PIN, GPS pois, tietojen poisto ja tietosuojaseloste löytyvät nyt sovelluksesta. HD-karttojen tekstit eivät enää peitä mittauksia.</p><b>0.4</b>
+<details id="changes"><summary>Versio 0.6.1 · Mitä uutta?</summary><p>Palstahaku, pinta-alat, rajavälit ja pyykkien korostus toimivat ladatulla alueella. Päivitä vanhat alueet ensin verkossa. Rakennusosoitteissa näkyy myös postinumero, kun se on saatavilla.</p><b>0.6</b><p>Nimetyt offline-alueet sekä palstan rakennusosoitteet kiinteistöhaussa ja tunnusta napautettaessa.</p><b>0.5.1</b><p>Hakutuloksen voi tallentaa omaksi pisteeksi tai näyttää suoran etäisyyden ja suunnan. Paikannimihaku löytää esimerkiksi järviä ja kyliä. Osoitehaku näyttää rakennusosoitteen tai arvioidun sijainnin kartalla.</p><b>0.5</b><p>Salatut varmuuskopiot ja GPX-siirrot löytyvät Omista tallenteista. Kartan alta löydät aineistojen lähteet ja hakuajankohdan.</p><b>0.4.1</b><p>Salattu tallennus, valinnainen PIN, GPS pois, tietojen poisto ja tietosuojaseloste löytyvät nyt sovelluksesta. HD-karttojen tekstit eivät enää peitä mittauksia.</p><b>0.4</b>
 <p>Jaa sovellus linkillä tai QR-koodilla. Käyttöönotto opastaa avaimen hankinnassa ja tarkistaa uuden avaimen ennen tallentamista. Ohjeet löytyvät kartan yläreunasta.</p>
 <p><b>0.3.2</b> toi rajapyykkien korostukset ja rajavälien pituudet. <b>0.3.1</b> lisäsi pinta-ala-arvion kiinteistöhakuun. <b>0.3</b> toi HD-kartat, reittitiedot ja muokattavat mittaukset.</p>
 <p>Uusi julkaistu versio tulee käyttöön, kun avaat sovelluksen uudelleen tai päivität sivun. Älä tyhjennä selaimen tietoja päivityksen takia.</p></details>
-<details><summary>Offline-kartat</summary><p>Keskitä kartta alueelle tai valitse kiinteistö. Avaa Offline-kartat → Lataa uusi alue. Anna nimi, valitse rajaus ja aineistot. Tarkista arvio ja lataa. Pidä sovellus auki. Valitse Avaa ja kokeile myös käynnistystä lentotilassa ennen retkeä.</p><p>Offline-tila näyttää yhden ladatun alueen kerrallaan. Tarkimmat maastokarttakuvat ovat tasolla 16. Lähennä rajat ja pyykit näkyviin. GPS voi toimia ilman verkkoa. Haku, osoitteet, palstatiedot ja HD-kartat vaativat verkkokartan. Päivitä alue verkossa, kun haluat tuoreet tiedot.</p></details><details><summary>Kartat ja paikannus</summary><p>Valitse Maastokartta tai Ilmakuva. HD-kartta piirtää terävät viivat. Ilmakuva HD ja Vääräväri-ilmakuva vaativat lähentämistä. Odota kuvan latautumista. Kasvillisuus näkyy väärävärikuvassa usein punaisena.</p><p>Valitse Paikanna ja salli sijainti tarvittaessa. Seuraa pitää sinut keskellä, kunnes vedät karttaa. Kartan yläreuna on pohjoinen. Kompassi voi pyytää anturiluvan. Koko näyttö -tilasta palaat painamalla Näytä työkalut.</p></details>
+<details><summary>Offline-kartat</summary><p>Keskitä kartta alueelle tai valitse kiinteistö. Avaa Offline-kartat → Lataa uusi alue. Anna nimi, valitse rajaus ja aineistot. Tarkista arvio ja lataa. Pidä sovellus auki. Valitse Avaa ja kokeile myös käynnistystä lentotilassa ennen retkeä.</p><p>Offline-tila näyttää yhden ladatun alueen kerrallaan. Tarkimmat maastokarttakuvat ovat tasolla 16. Lähennä rajat ja pyykit näkyviin. GPS voi toimia ilman verkkoa. Napauta tunnusta tai hae sitä avoimelta alueelta. Vain ladattujen palstojen pinta-alat huomioidaan. Osoitteet, paikannimihaku ja HD-kartat vaativat verkkokartan. Päivitä alue verkossa, kun haluat tuoreet tiedot.</p></details><details><summary>Kartat ja paikannus</summary><p>Valitse Maastokartta tai Ilmakuva. HD-kartta piirtää terävät viivat. Ilmakuva HD ja Vääräväri-ilmakuva vaativat lähentämistä. Odota kuvan latautumista. Kasvillisuus näkyy väärävärikuvassa usein punaisena.</p><p>Valitse Paikanna ja salli sijainti tarvittaessa. Seuraa pitää sinut keskellä, kunnes vedät karttaa. Kartan yläreuna on pohjoinen. Kompassi voi pyytää anturiluvan. Koko näyttö -tilasta palaat painamalla Näytä työkalut.</p></details>
 <details><summary>Hakukohteen tallennus ja suunta</summary><p>Valitse osoite tai paikannimi. Napauta Tallenna omaksi pisteeksi, tarkista nimi, symboli ja väri ja paina Tallenna. Saat valinnat takaisin napauttamalla hakumerkkiä.</p><p>Näytä etäisyys ja suunta käyttää GPS-sijaintiasi. Katkoviiva näyttää suoran etäisyyden, ei kulkureittiä. Suunta mitataan pohjoisesta myötäpäivään. Lopeta opastus poistaa viivan. GPS pois katkaisee myös paikannuksen.</p></details><details><summary>Paikannimihaku</summary><p>Kirjoita paikan nimi, esimerkiksi Tammerkoski. Voit lisätä kunnan tai paikkatyypin, esimerkiksi Hossa Suomussalmi kansallispuisto. Valitse tulos. Violetti piste osoittaa nimistön kohdepisteen, joka voi olla esimerkiksi keskellä järveä. Seuraa-toiminto keskeytyy. Avaa haku uudelleen ja valitse Poista hakumerkki.</p></details><details><summary>Osoitehaku</summary><p>Valitse Osoitehaku ja kirjoita esimerkiksi Mannerheimintie 3, Helsinki. Napauta hakutulosta. Punainen merkki näyttää osoitteen ja automaattinen seuranta keskeytyy. Arvioitu sijainti perustuu tien numerointiin. Avaa Osoitehaku uudelleen ja valitse Poista hakumerkki. Osoitteita ei tallenneta omiin pisteisiin.</p></details><details><summary>Kiinteistöt ja rajapyykit</summary><p>Lähennä karttaa ja valitse Rajat, Tunnukset ja Pyykit. Napauta tunnusta tai kirjoita se hakukenttään ja valitse Hae. Osoitehaussa näytetään palstan sisään osuvia rakennusosoitteita. Kaikilla palstoilla ei ole osoitetta, eikä luettelo välttämättä ole kattava. Oranssi rajaus näyttää palstat ja keltaiset merkit rajalta löytyneet pyykit. Sulje valinta rastista.</p><p>Käynnistä paikannus ja napauta pyykkiä nähdäksesi etäisyyden ja suunnan. Lähin raja näyttää matkan lähimmälle löytyneelle rajalle. Tiedot ovat arvioita, eivät virallinen rajankäynti.</p></details>
 <details><summary>Etäisyys ja pinta-ala</summary><p>Valitse Etäisyys tai Pinta-ala ja napauta karttaa tai rajapyykkejä järjestyksessä. Alue sulkeutuu kolmannesta pisteestä alkaen. Vedä pistettä siirtääksesi sitä tai napauta sitä ja valitse Poista valittu piste. Paina Lopeta mittaus ja Tallenna mittaus ennen tyhjentämistä.</p></details>
 <details><summary>Reitit, omat pisteet ja tallenteet</summary><p>Valitse Tallenna reitti. Pidä näyttö päällä ja OmaKartta avoinna. Keskeytä ja Jatka jättävät tauon pois. Lopeta tallennus tallentaa reitin.</p><p>Valitse + Oma piste, napauta karttaa ja anna nimi, symboli ja väri. Omat tallenteet avaa pisteet, mittaukset ja reitit. Tallenteet ovat laite- ja selainkohtaisia. Selaintietojen poistaminen voi hävittää ne.</p></details>
@@ -234,7 +234,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <details><summary>Kartta ei lataudu</summary><p>Tarkista verkkoyhteys. Valitse ensin tavallinen Maastokartta. Avaa Asetukset → API-avain ja käyttöönotto, valitse Minulla on avain ja liitä avain uudelleen. Jos paikannus ei onnistu, tarkista selaimen sijaintilupa.</p></details>
 <button data-fn="x048">Sulje</button></dialog>
 <dialog id="filesBox" class="sheet" aria-labelledby="fileTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="fileTitle">Tallenteiden siirto</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="fileTitle">Tallenteiden siirto</h2>
 <p id="fileCount"></p>
 <div id="fileMenu">
 <h3>Salattu varmuuskopio</h3>
@@ -260,7 +260,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <button id="fileBack" hidden>Takaisin</button><button id="fileClose">Sulje</button>
 </dialog>
 <dialog id="addressBox" class="sheet" aria-labelledby="addressTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="addressTitle">Osoitehaku</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="addressTitle">Osoitehaku</h2>
 <form id="addressForm"><label id="addrLabel" for="addr">Katu tai tie, numero ja kunta</label>
 <input id="addr" type="search" autocomplete="off" maxlength="160" placeholder="Esim. Mannerheimintie 3, Helsinki" required enterkeyhint="search">
 <button class="primary" id="addrSubmit">Hae osoitetta</button></form>
@@ -268,7 +268,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <button id="addrClear">Poista osoitemerkki</button><button id="addrClose">Sulje</button>
 </dialog>
 <dialog id="offlineBox" class="sheet" aria-labelledby="offlineTitle">
-<div class="eyebrow">OMAKARTTA · 0.6</div><h2 id="offlineTitle">Offline-kartat</h2>
+<div class="eyebrow">OMAKARTTA · 0.6.1</div><h2 id="offlineTitle">Offline-kartat</h2>
 <p id="shellState" role="status">Tarkistetaan offline-valmiutta…</p>
 <p id="diskState"></p><button id="backOnline">Palaa verkkokarttaan</button>
 <div id="areaRows"></div>
@@ -285,7 +285,7 @@ header nav button:first-child{background:#dbf3cf;color:#153e30;font-weight:650}
 <details><summary>Tallennusraja ja tietosuoja</summary>
 <label>Karttojen enimmäiskoko (Mt)<input id="areaLimit" type="number" min="10" max="2000" step="1" value="500"></label><button id="saveLimit">Tallenna raja</button>
 <p>Kartat ja alueiden nimet tallennetaan erikseen ilman PIN-salausta. Älä käytä nimissä henkilötietoja. Kartat eivät sisälly varmuuskopioon. Selain voi vapauttaa tilaa poistamalla tietoja.</p></details>
-<p>Suosi Wi-Fiä. Pidä sovellus auki latauksen ajan. Testaa ennen retkeä lentotilassa. Uudet kiinteistö- ja osoitehaut vaativat verkon.</p>
+<p>Suosi Wi-Fiä. Pidä sovellus auki latauksen ajan. Testaa ennen retkeä lentotilassa. Rajat tai tunnukset sisältävät palstarajaukset. Valitse myös pyykit korostusta varten. Rakennusosoitteet vaativat verkon.</p>
 <progress id="areaProgress" hidden></progress><p id="areaMessage" role="status"></p>
 <button id="areaCancel" hidden>Keskeytä lataus</button><button id="areaClose">Sulje</button>
 </dialog>
@@ -993,7 +993,7 @@ function drawParcelDetails(){
 async function loadParcelDetails(result,run,summary){
  const rings=ringsOf(result),points=new Map();
  parcelStatus=summary+'\nHaetaan rajapyykkejä…';
- parcelEdges=parcelGeometry(rings,[]).edges;drawParcelDetails();
+ parcelEdges=parcelGeometry(rings,[]).edges;drawParcelDetails();if(activeArea&&!activeArea.types[2]){parcelStatus=summary+'\nPyykkejä ei ole ladattu.';drawParcelDetails();return}
  let complete=true;
  for(const f of result){
   if(run!==parcelRun)return;
@@ -1051,11 +1051,14 @@ async function search(ll){clearAddress();
  closeParcel();
  const run=parcelRun,compact=parcelCode($('query').value);
  const show=text=>{$('parcelInfo').hidden=false;$('parcelText').textContent=text};
- if(activeArea||navigator.onLine===false){show('Palstan tiedot ja osoite vaativat verkkoyhteyden.');return}if(!compact){show('Anna tunnus muodossa 123-456-7-8 tai 14 numerona.');return}
- if(!api){show('Lisää API-avain asetuksissa.');return}
+ if(!activeArea&&navigator.onLine===false){show('Avaa ensin ladattu offline-alue.');return}if(!compact){show('Anna tunnus muodossa 123-456-7-8 tai 14 numerona.');return}
+ if(!api&&!activeArea){show('Lisää API-avain asetuksissa.');return}
  const q=formatKiinteisto(compact);$('query').value=q;show('Haetaan kiinteistöä '+q+'…');
  try{
-  const r=await features('PalstanSijaintitiedot',{kiinteistotunnus:compact,limit:100});
+  const local=activeArea?localParcels(compact):null;
+  if(activeArea&&!local){show(activeArea.types[0]||activeArea.types[1]?'Avaa Offline-kartat ja päivitä tämä alue verkkoyhteydellä.':'Lataa alue uudelleen ja valitse kiinteistörajat tai tunnukset.');return}
+  if(local&&!local.length){show('Tunnusta ei löytynyt avoimelta offline-alueelta.');return}
+  const r=local?{out:local,complete:true}:await features('PalstanSijaintitiedot',{kiinteistotunnus:compact,limit:100});
   if(run!==parcelRun)return;
   if(!r.complete){show('Kaikkia palstoja ei saatu. Yhteispinta-alaa ei näytetä.');return}
   if(!r.out.length){show('Tunnuksella '+q+' ei löytynyt palstoja.');return}
@@ -1063,10 +1066,17 @@ async function search(ll){clearAddress();
   if(result.some(f=>!['Polygon','MultiPolygon'].includes(f.geometry?.type)||parcelCode(formatKiinteisto(prop(f,/^kiinteistotunnus$/i)))!==compact)){
    show('Palstojen tunnuksia tai rajoja ei voitu varmistaa.');return
   }
-  const summary=parcelSummary(q,result,ll);
+  const summary=local?localSummary(q,result,ll):parcelSummary(q,result,ll);
   parcelLayer=L.geoJSON(result,{interactive:false,style:{color:'#e17605',weight:4,fillOpacity:.11}}).addTo(map);
-  if(!ll){setFollow(false);map.fitBounds(parcelLayer.getBounds(),{padding:[24,24],maxZoom:19})}
-  $('marks').checked=true;
+  if(!ll){
+   setFollow(false);const extent=parcelLayer.getBounds();
+   if(local){
+    const [w,s,e,n]=activeArea.box;
+    const clipped=L.latLngBounds([Math.max(s,extent.getSouth()),Math.max(w,extent.getWest())],[Math.min(n,extent.getNorth()),Math.min(e,extent.getEast())]);
+    map.fitBounds(clipped,{padding:[24,24],maxZoom:19});
+   }else map.fitBounds(extent,{padding:[24,24],maxZoom:19});
+  }
+  $('marks').checked=!activeArea||!!activeArea.types[2];
   show(summary);parcelAddresses(result,ll,compact,run).catch(()=>{if(run===parcelRun)$('parcelAddress').textContent='Osoitehakua ei voitu tehdä.'});
   loadParcelDetails(result,run,summary).catch(()=>{if(run===parcelRun){parcelStatus=summary+'\nRajavälien haku epäonnistui';show(parcelStatus)}});
  }catch(e){if(run===parcelRun)show('Kiinteistöhaku epäonnistui. Tarkista yhteys ja yritä uudelleen.')}
@@ -1156,6 +1166,7 @@ function addressResults(list,estimate){
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||lat<58||lat>71.5||lon<18||lon>33)continue;
   const street=[p.street,p.housenumber].filter(Boolean).join(' ');
   let name=String(p.label||[street||p.name,p.locality||p.municipality||p.localadmin].filter(Boolean).join(', ')||'').trim();
+  if(!placeMode&&!estimate)name=postalAddress(p,name);
   if(placeMode){
    const desc=v=>typeof v==='string'?v:(v?.fi||v?.name||v?.label||'');
    name=String(p.label||p.name||'').trim();
@@ -1277,7 +1288,7 @@ function xmlName(s){return String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'')
 function makeGPX(d){
  const pos=p=>'lat="'+p[0].toFixed(9)+'" lon="'+p[1].toFixed(9)+'"';
  const name=r=>'<name>'+xmlName(r.name)+'</name>';
- const body=['<?xml version="1.0" encoding="UTF-8"?>','<gpx version="1.1" creator="OmaKartta 0.6" xmlns="http://www.topografix.com/GPX/1/1">'];
+ const body=['<?xml version="1.0" encoding="UTF-8"?>','<gpx version="1.1" creator="OmaKartta 0.6.1" xmlns="http://www.topografix.com/GPX/1/1">'];
  for(const p of d.points)body.push('<wpt '+pos(p.ll)+'>'+name(p)+'</wpt>');
  for(const m of d.measurements){
   const points=m.kind==='area'?[...m.points,m.points[0]]:m.points;
@@ -1472,7 +1483,7 @@ document.querySelector('[data-fn=x046]').addEventListener('click',function(){$('
 document.querySelector('[data-fn=x047]').addEventListener('click',function(){$('guideBox').close();setup(1)});
 document.querySelector('[data-fn=x048]').addEventListener('click',function(){$('guideBox').close()});
 document.querySelector('[data-fn=x049]').addEventListener('click',function(){archive.close()});
-const buildMark='OmaKartta-offline-06-e1f16f85a36c';
+const buildMark='OmaKartta-offline-06-e428a5fda1b7';
 let offDB,activeArea=null,offJob=null,areaList=[],limitMB=500,onlineTemplate='',onlineKey='',shellReady=false;
 const mb=n=>(n/1e6).toFixed(1).replace('.',',')+' Mt';
 const offMsg=t=>$('areaMessage').textContent=t;
@@ -1528,7 +1539,7 @@ function tilePlan(box){
 }
 function plan(box,types,name){
  const {tiles,km2}=tilePlan(box);
- const estimate=Math.ceil(tiles.length*26000+km2*types.filter(Boolean).length*180000);
+ const estimate=Math.ceil(tiles.length*26000+km2*(types.filter(Boolean).length*180000+(types[0]||types[1]?350000:0)));
  return {tiles,box,types,name,estimate};
 }
 function selection(){
@@ -1572,6 +1583,7 @@ async function areaMenu(){
  for(const a of areaList){
   const row=document.createElement('article'),label=document.createElement('b'),info=document.createElement('p');
   label.textContent=a.name;info.textContent=new Date(a.time).toLocaleDateString('fi-FI')+' · '+mb(a.bytes)+' · '+['Maastokartta','rajat','tunnukset','pyykit'].filter((_,i)=>!i||a.types[i-1]).join(', ');
+  if(a.hasParcels)info.textContent+=' · palstat';else if(a.types[0]||a.types[1])info.textContent+=' · Päivitä palstatiedot';
   row.append(label,info);
   for(const [text,act] of [['Avaa',()=>openArea(a)],['Päivitä',()=>downloadArea(a)],['Poista',async()=>{
    if(offJob||!confirm('Poistetaanko offline-alue ”'+a.name+'”? Omat tallenteet säilyvät.'))return;
@@ -1601,13 +1613,13 @@ async function getTerrain(signal){
 }
 function tileKey(id,t){return id+'/'+t.z+'/'+t.x+'/'+t.y}
 async function packVectors(p,signal){
- const groups=[[],[],[]];
- for(const [i,yes] of p.types.entries()){
+ const groups=[[],[],[]];if(p.types[0]||p.types[1])groups.push([]);
+ for(const [i,yes] of [...p.types,p.types[0]||p.types[1]].entries()){
   if(!yes)continue;
   const seen=new Set(),[w,s,e,n]=p.box;
   async function part(b,depth){
    if(signal.aborted)throw Error();
-   const r=await features(names[i],{bbox:b.join(','),limit:1000},signal);
+   const r=await features(i===3?'PalstanSijaintitiedot':names[i],{bbox:b.join(','),limit:1000},signal);
    if(!r.complete){
     if(depth>=4)throw Error('Liikaa kohteita. Valitse pienempi alue.');
     const [x,y,X,Y]=b,m=(x+X)/2,h=(y+Y)/2;
@@ -1615,7 +1627,8 @@ async function packVectors(p,signal){
     return;
    }
    for(const f of r.out){
-    const id=f.id??JSON.stringify(f.geometry);
+    if(i===3&&!['Polygon','MultiPolygon'].includes(f.geometry?.type))throw Error('Palstan rajaus puuttuu. Kokeile pienempää aluetta.');
+    const id=f.id??JSON.stringify([f.geometry,f.properties?.kiinteistotunnus]);
     if(!seen.has(id)){seen.add(id);groups[i].push(f)}
    }
   }
@@ -1654,7 +1667,7 @@ async function downloadArea(old){
    await new Promise(r=>setTimeout(r,200));
   }
   if(signal.aborted||locked)throw Error();
-  const a={id,name:p.name,box:p.box,types:p.types,bytes,time:Date.now()};
+  const a={id,name:p.name,box:p.box,types:p.types,hasParcels:!!groups[3],bytes,time:Date.now()};
   await offTx(['areas','tiles','vectors','prefs'],true,g=>{
    if(old)dropPack(g,old.id);g('prefs').delete('pending:'+id);
    g('vectors').put(groups,id);g('areas').put(a,id);g('prefs').put(id,'last');
@@ -1712,7 +1725,7 @@ async function openArea(a){
  $('offlineBox').close();say('Ladattu maastokartta. Lähennä nähdäksesi kiinteistötiedot.');refresh();
  await offTx(['prefs'],true,g=>g('prefs').put(a.id,'last'));
 }
-function useOnline(close=true){
+function useOnline(close=true){closeParcel();
  if(activeArea){map.removeLayer(bg);bg=null;activeArea=null;toggleLayers(null)}
  if(close)$('offlineBox').close();
  if(!api){setup(1);return}
@@ -1745,6 +1758,29 @@ function offlineWarning(){
 }
 map.on('moveend',offlineWarning);
 window.addEventListener('offline',()=>{if(!locked&&!activeArea)say('Verkkoyhteys katkesi. Valitse Offline-kartat ja avaa ladattu alue.')});
+function postalAddress(p,label){
+ const raw=p.postalcode??p.postalCode??p.postal_code??p.postinumero??p.postinro??p.zipcode??p.zipCode??p.postalcode_fi;
+ const code=typeof raw==='number'&&Number.isInteger(raw)&&raw>=0?String(raw).padStart(5,'0'):String(raw??'').trim();
+ if(!/^\d{5}$/.test(code)||!label||typeof label!=='string'||label.includes(code))return label;
+ for(const town of [p.postitoimipaikka,p.postalcity,p.postalCity,p.locality,p.localadmin,p.municipality]){
+  if(typeof town!=='string'||!town.trim())continue;
+  const i=label.toLowerCase().lastIndexOf(town.trim().toLowerCase());
+  if(i>0&&/[\s,]/.test(label[i-1]))return label.slice(0,i)+code+' '+label.slice(i);
+ }
+ return label+' · '+code;
+}
+function localParcels(compact){
+ const list=activeArea.groups[3];
+ if(!list)return null;
+ return list.filter(f=>parcelCode(formatKiinteisto(prop(f,/^kiinteistotunnus$/i)))===compact);
+}
+function localSummary(q,result,ll){
+ const [w,s,e,n]=activeArea.box;
+ const crosses=result.some(f=>{const [a,b,c,d]=turf.bbox(f);return a<=w||b<=s||c>=e||d>=n});
+ const title=parcelSummary(q,result,ll).replace('Pinta-ala ja rajavälit kartta-arvioita','Offline · kartta-arvio').replace('Pinta-ala ','Ladattu palsta ').replace(' palstaa yhteensä ',' ladattua palstaa yhteensä ');
+ return title+'\n'+(crosses?'Palsta ulottuu alueen reunalle. Kartta ja pyykit voivat olla puutteellisia. ':'')+'Muita palstoja voi olla alueen ulkopuolella.';
+}
+
 function addressInParcel(features,polygon,compact){
  const result=new Set();
  for(const f of features){
@@ -1755,7 +1791,7 @@ function addressInParcel(features,polygon,compact){
   if(!turf.booleanPointInPolygon(coord,polygon,{ignoreBoundary:true}))continue;
   const street=[p.street,p.housenumber].filter(Boolean).join(' ');
   const name=p.label||[street||p.name,p.locality||p.localadmin||p.municipality].filter(Boolean).join(', ');
-  if(typeof name==='string'&&name.trim())result.add(name.trim());
+  if(typeof name==='string'&&name.trim())result.add(postalAddress(p,name.trim()));
  }
  return [...result];
 }
