@@ -1,4 +1,487 @@
-<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OmaKartta</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#173b30"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script><style>body{margin:0;font:15px system-ui;background:#f4f6f4;color:#173b30}header,section{padding:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}header{background:#173b30;color:white}button,input,select{font:inherit;padding:9px;border:1px solid #aab9b1;border-radius:8px}button{background:white;color:#173b30}button.active{background:#176b50;color:white}#map{height:60dvh;min-height:250px}#status{padding:8px;background:white}small{display:block;padding:8px}dialog{max-width:85vw;border:0;border-radius:12px}input{max-width:85vw}.label{background:transparent;border:0;box-shadow:none;color:#a00052;font-weight:bold;text-shadow:1px 1px white,-1px -1px white}</style><header><b>OmaKartta</b><button onclick="settings.showModal()">Asetukset</button><span id="gps">GPS pois</span></header><section><button onclick="locate()">◎ Paikanna</button><select id="base" onchange="background()"><option>Maastokartta</option><option>Ilmakuva</option></select><label><input id="bounds" type="checkbox" checked onchange="refresh()"> Rajat</label><label><input id="ids" type="checkbox" checked onchange="refresh()"> Tunnukset</label><label><input id="marks" type="checkbox" checked onchange="refresh()"> Pyykit</label></section><div id="map"></div><section><button onclick="mode('distance')">Etäisyys</button><button onclick="mode('area')">Pinta-ala</button><button onclick="mode('point')">+ Oma piste</button><button onclick="nearest()">Lähin raja</button><button onclick="record()" id="rec">Tallenna reitti</button><button onclick="mode('')">Lopeta mittaus</button><button onclick="clearMeasure()">Tyhjennä mittaus</button></section><section><input id="query" placeholder="Kiinteistötunnus"><button onclick="search()">Hae</button><button onclick="saved()">Omat tallenteet</button></section><div id="status" role="status">Lisää API-avain asetuksissa.</div><small>© Maanmittauslaitos, CC BY 4.0. Rajat ja GPS ovat suuntaa antavia, eivät virallinen rajankäynti.</small><dialog id="settings"><h3>API-avain</h3><p>Hanki maksuton avain Maanmittauslaitoksen OmaTili-palvelusta. Avain säilytetään tällä laitteella.</p><input id="key" type="password" placeholder="API-avain"><button onclick="saveKey()">Tallenna</button><button onclick="settings.close()">Sulje</button></dialog><dialog id="archive"><h3>Omat tallenteet</h3><div id="entries"></div><button onclick="archive.close()">Sulje</button></dialog><script>
-const $=id=>document.getElementById(id), say=s=>$('status').textContent=s;const root='https://avoin-paikkatieto.maanmittauslaitos.fi/kiinteisto-avoin/simple-features/v3/';const wm='https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/';let api=localStorage.getItem('omakartta-key')||'', map=L.map('map').setView([64.5,26],5), bg, cap, pos, dot, circle, watch, target, active='', vertices=[], recording=false, track=[], timer, serial=0, borderData=[], borderComplete=false;const layers=L.layerGroup().addTo(map), measures=L.layerGroup().addTo(map), own=L.layerGroup().addTo(map), route=L.layerGroup().addTo(map);let data=JSON.parse(localStorage.getItem('omakartta-data')||'{"points":[],"routes":[]}');$('key').value=api;function persist(){try{localStorage.setItem('omakartta-data',JSON.stringify(data))}catch(e){say('Tallennustila ei riitä.')}}function url(s,p={}){return s+(s.includes('?')?'&':'?')+new URLSearchParams({...p,'api-key':api})}async function json(s,p){let r=await fetch(url(s,p));if(!r.ok)throw Error('Palvelu '+r.status);return r.json()}function saveKey(){api=$('key').value.trim();localStorage.setItem('omakartta-key',api);cap=null;settings.close();background();refresh()}async function background(){if(!api)return;try{if(!cap){let r=await fetch(url(wm+'WMTSCapabilities.xml'));if(!r.ok)throw Error(r.status);cap=new DOMParser().parseFromString(await r.text(),'text/xml')}let all=[...cap.getElementsByTagNameNS('*','Layer')], wanted=$('base').selectedIndex?'ortokuva':'maastokartta';let l=all.find(x=>x.getElementsByTagNameNS('*','Identifier')[0]?.textContent.toLowerCase()===wanted)||all.find(x=>x.getElementsByTagNameNS('*','Identifier')[0]?.textContent.toLowerCase().includes(wanted));if(!l)throw Error('Karttatasoa ei löytynyt');let id=l.getElementsByTagNameNS('*','Identifier')[0].textContent;let res=[...l.getElementsByTagNameNS('*','ResourceURL')].find(x=>x.getAttribute('resourceType')==='tile');let template=res?.getAttribute('template');if(!template)throw Error('Tiiliosoite puuttuu');template=template.replaceAll('{TileMatrixSet}','WGS84_Pseudo-Mercator').replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}').replaceAll('{Style}','default');if(bg)map.removeLayer(bg);bg=L.tileLayer(template+(template.includes('?')?'&':'?')+'api-key='+encodeURIComponent(api),{maxNativeZoom:16,maxZoom:21,attribution:'© Maanmittauslaitos'}).addTo(map);bg.bringToBack();bg.on('tileerror',()=>say('Karttatiilen lataus epäonnistui. Tarkista avain ja yhteys.'))}catch(e){say('Kartta: '+e.message)}}
-const names=['KiinteistorajanSijaintitiedot','KiinteistotunnuksenSijaintitiedot','RajamerkinSijaintitiedot'];function prop(f,regex){let p=f.properties||{};return Object.entries(p).find(([k,v])=>regex.test(k)&&['string','number'].includes(typeof v))?.[1]??''}function safe(s){let d=document.createElement('span');d.textContent=s;return d}async function features(name,params){let out=[], next=root+'collections/'+name+'/items', first=true;for(let i=0;i<10&&next;i++){let j=await json(next,first?params:{});out.push(...(j.features||[]));next=j.links?.find(l=>l.rel==='next')?.href;first=false}return {out,complete:!next}}async function refresh(){let seq=++serial;layers.clearLayers();borderData=[];borderComplete=false;if(!api)return;if(map.getZoom()<14){say('Lähennä karttaa nähdäksesi kiinteistötiedot.');return;}let b=map.getBounds().pad(.15), bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');try{let results=await Promise.all(names.map((n,i)=>($(['bounds','ids','marks'][i]).checked||i===0)?features(n,{bbox,limit:1000}):Promise.resolve({out:[],complete:true})));if(seq!==serial)return;borderData=results[0].out;borderComplete=results[0].complete;results.forEach((r,i)=>{if(!$(['bounds','ids','marks'][i]).checked)return;L.geoJSON(r.out,{style:{color:'#bb1761',weight:2},pointToLayer:(f,ll)=>{let label=prop(f,i===1?/kiinteistotunnus/i:/rajamerkinNumero|rajamerkkinumero|numero/i);let m=L.circleMarker(ll,{radius:i===1?1:4,color:'#a00052',fillColor:'white',fillOpacity:1});if(label)m.bindTooltip(safe(String(label)),{permanent:true,direction:'right',className:'label'});if(i===2)m.on('click',()=>{target=ll;direction()});return m}}).addTo(layers)});if(results.some(r=>!r.complete))say('Kaikkia kohteita ei saatu; lähennä karttaa.')}catch(e){if(seq===serial)say('Kiinteistötiedot: '+e.message)}}map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(refresh,350)});function locate(){if(!navigator.geolocation){say('Paikannus ei ole käytettävissä.');return}if(watch!==undefined){if(pos)map.setView(pos,Math.max(17,map.getZoom()));return}watch=navigator.geolocation.watchPosition(p=>{let first=!pos;pos=L.latLng(p.coords.latitude,p.coords.longitude);$('gps').textContent='GPS ± '+Math.round(p.coords.accuracy)+' m';if(!dot){dot=L.circleMarker(pos,{radius:7,color:'white',fillColor:'#1675ee',fillOpacity:1}).addTo(map);circle=L.circle(pos,{radius:p.coords.accuracy,color:'#1675ee',weight:1}).addTo(map)}dot.setLatLng(pos);circle.setLatLng(pos).setRadius(p.coords.accuracy);if(first)map.setView(pos,17);if(recording){if(!track.length||map.distance(pos,track.at(-1))>=3){track.push([pos.lat,pos.lng]);drawTrack()}}if(target)direction()},e=>say('GPS: '+e.message),{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}function mode(m){active=m;vertices=[];measures.clearLayers();say(m==='point'?'Napauta karttaa tallentaaksesi pisteen':m?'Napauta karttaa mittauspisteiden lisäämiseksi':'Mittaus lopetettu')}function clearMeasure(){mode('');target=null}map.on('click',e=>{if(active==='point'){let n=prompt('Pisteen nimi','Oma piste');if(n!==null){data.points.push({name:n,ll:[e.latlng.lat,e.latlng.lng]});persist();drawOwn()}active='';return}if(!active)return;vertices.push(e.latlng);measures.clearLayers();vertices.forEach(v=>L.circleMarker(v,{radius:4}).addTo(measures));let d=0;for(let i=1;i<vertices.length;i++)d+=map.distance(vertices[i-1],vertices[i]);if(active==='distance'){L.polyline(vertices).addTo(measures);say('Etäisyys '+d.toFixed(1)+' m')}else if(vertices.length>=3){L.polygon(vertices).addTo(measures);let c=vertices.map(v=>[v.lng,v.lat]);c.push(c[0]);let a=turf.area(turf.polygon([c]));say('Pinta-ala '+a.toFixed(0)+' m² / '+(a/10000).toFixed(4)+' ha')}});function direction(){if(!pos){say('Käynnistä paikannus ensin');return}let a=turf.point([pos.lng,pos.lat]),b=turf.point([target.lng,target.lat]);say('Rajapyykki: '+map.distance(pos,target).toFixed(1)+' m, suunta '+Math.round((turf.bearing(a,b)+360)%360)+'° (pohjoisesta)')}async function nearest(){if(!pos){say('Käynnistä paikannus ensin');return}try{let b=pos.toBounds(2000),r=await features(names[0],{bbox:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(','),limit:1000});let best=Infinity, point;for(let f of r.out){let g=f.geometry;if(!g)continue;let lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(let l of lines){let p=turf.nearestPointOnLine(turf.lineString(l),turf.point([pos.lng,pos.lat]),{units:'meters'});let d=p.properties.dist;if(d<best){best=d;point=p.geometry.coordinates}}}if(!point){say('Rajoja ei löytynyt 2 km hakualueelta');return}measures.clearLayers();L.polyline([pos,[point[1],point[0]]],{dashArray:'5 5'}).addTo(measures);say((r.complete?'Lähin löydetty raja: ':'Osittainen haku, löydetty raja: ')+best.toFixed(1)+' m')}catch(e){say('Rajahaku: '+e.message)}}function drawOwn(){own.clearLayers();data.points.forEach(p=>L.marker(p.ll).bindPopup(safe(p.name)).addTo(own))}function drawTrack(){route.clearLayers();data.routes.forEach(r=>L.polyline(r.points,{color:'#146b50'}).addTo(route));if(recording)L.polyline(track,{color:'#ed7b00'}).addTo(route)}function record(){if(!recording){track=[];recording=true;locate();$('rec').textContent='Lopeta tallennus';$('rec').classList.add('active');say('Pidä sovellus avoinna reitin tallennuksen aikana')}else{recording=false;if(track.length)data.routes.push({name:new Date().toLocaleString('fi-FI'),points:track});persist();$('rec').textContent='Tallenna reitti';$('rec').classList.remove('active');drawTrack()}}function saved(){let e=$('entries');e.replaceChildren();for(let [type,arr] of Object.entries(data))arr.forEach((p,i)=>{let row=document.createElement('p'), b=document.createElement('button'),del=document.createElement('button');b.textContent=p.name;b.onclick=()=>{if(type==='points')map.setView(p.ll,18);else map.fitBounds(p.points);archive.close()};del.textContent='Poista';del.onclick=()=>{if(confirm('Poistetaanko tallenne?')){arr.splice(i,1);persist();drawOwn();drawTrack();saved()}};row.append(b,del);e.append(row)});if(!archive.open)archive.showModal()}async function search(){let q=$('query').value.trim(),parts=q.split('-');if(parts.length!==4||parts.some(x=>!/^\d+$/.test(x))){say('Anna tunnus muodossa 123-456-7-8');return}let compact=parts.map((x,i)=>x.padStart([3,3,4,4][i],'0')).join('');try{let result;for(let value of [compact,q]){let r=await features('PalstanSijaintitiedot',{kiinteistotunnus:value,limit:100});let matches=r.out.filter(f=>String(prop(f,/kiinteistotunnus/i)).replace(/-/g,'')===compact||String(prop(f,/kiinteistotunnus/i))===q);if(matches.length){result=matches;break}}if(!result){say('Tunnusta ei löytynyt tai palvelun hakukenttä ei vastaa oletusta.');return}let l=L.geoJSON(result,{style:{color:'#f08000',weight:4}}).addTo(measures);map.fitBounds(l.getBounds());say('Kiinteistö '+q)}catch(e){say('Kiinteistöhaku: '+e.message)}}drawOwn();drawTrack();if(api){background();refresh()}else settings.showModal();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OmaKartta</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#173b30"><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script><style>body{margin:0;font:15px system-ui;background:#f4f6f4;color:#173b30}header,section{padding:10px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}header{background:#173b30;color:white}button,input,select{font:inherit;padding:9px;border:1px solid #aab9b1;border-radius:8px}button{background:white;color:#173b30}button.active{background:#176b50;color:white}#map{height:60dvh;min-height:250px}#status{padding:9px 12px;background:#e4f3ec;color:#123e31;font-weight:600;line-height:1.4;overflow-wrap:anywhere;border-bottom:1px solid #b5d5c7}small{display:block;padding:8px}dialog{max-width:85vw;border:0;border-radius:12px}input{max-width:85vw}.label{background:transparent;border:0;box-shadow:none;color:#a00052;font-weight:bold;text-shadow:1px 1px white,-1px -1px white}
+.peg-hit{display:grid;place-items:center;background:transparent;border:none}
+.peg-hit::before{content:"";box-sizing:border-box;width:16px;height:16px;border:3px solid #a00052;border-radius:50%;background:white}
+.peg-hit.chosen::before{background:#ffbf21;border-color:#41203b;box-shadow:0 0 0 3px white,0 0 0 6px #a00052}
+.leaflet-tooltip.boundary-distance{background:white;color:#123572;border:2px solid #123da0;border-radius:8px;font:700 15px system-ui;padding:4px 8px;pointer-events:none}
+.leaflet-marker-icon.measure-node{display:grid;place-items:center;touch-action:none;cursor:grab}
+.measure-node::before{content:"";width:14px;height:14px;border:3px solid white;background:#123da0;border-radius:50%;box-shadow:0 0 0 2px #123da0}
+.leaflet-tooltip.segment-length{pointer-events:none;color:#123572;background:white;border:1px solid #123da0;border-radius:6px;padding:2px 6px;font:700 13px system-ui}
+
+.measure-node.selected::before{background:#ffbf21;box-shadow:0 0 0 3px #123da0}
+#editMeasure:not([hidden]){display:flex;gap:7px;flex-wrap:wrap;width:100%}
+#editMeasure button{min-height:44px;flex:1 1 125px}
+#editMeasure button:disabled{opacity:.55}
+#saveMeasure:enabled{background:#176b50;color:white}
+#entries button{overflow-wrap:anywhere;max-width:100%}
+
+#trip{background:#173b30;color:white;padding:10px 12px;font-variant-numeric:tabular-nums}
+#trip:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#trip strong{display:block;font-size:17px}
+#trip span{font-size:13px;color:#dcf4e5}
+#trip button{min-height:44px;font-weight:600}
+#tripTitle{grid-column:1/-1;color:#b9f1cc}
+#trip.paused #tripTitle{color:#ffdc94}
+
+#view{position:relative;isolation:isolate}
+#view.full{position:fixed;inset:0;z-index:5000;background:white}
+#view.full #map{height:100%;min-height:0}
+body.expanded{overflow:hidden}
+#tools{position:absolute;z-index:1100;top:max(10px,env(safe-area-inset-top));right:10px;display:grid;justify-items:end;gap:6px;pointer-events:none}
+#tools button{pointer-events:auto;font:600 14px system-ui;min-height:44px;box-shadow:0 1px 5px #0003}
+#tools button[aria-pressed=true]{background:#175c49;color:white}
+#compass{display:flex;align-items:center;gap:6px}
+#rose{display:grid;justify-items:center;font:bold 11px system-ui;color:#aa2034}
+#rose svg{width:26px;height:26px}
+#heading{font-size:12px;max-width:90px}
+#view.full .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
+#view.full .leaflet-top{top:env(safe-area-inset-top)}
+#pointForm{display:grid;gap:12px;width:min(290px,72vw);color:#173b30}
+#pointForm label{display:grid;gap:4px}
+#pointForm input,#pointForm select{min-width:0;width:100%;box-sizing:border-box}
+#pointForm h3{margin:0}
+#pointForm button{min-height:44px}
+#pointForm button[type=submit]{background:#175c49;color:white}
+#pointForm footer{display:flex;justify-content:space-between}
+#pointForm output{justify-self:center}
+.pinFace{display:grid;place-items:center;width:32px;height:32px;color:white;font:bold 21px system-ui;border-radius:50%;border:2px solid white;box-shadow:0 1px 5px #0007}
+.pinFace svg{width:23px;height:23px}
+#view .leaflet-control-scale-line{background:#fffe;color:#173b30;font-weight:bold}
+#hdNote{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:8px;max-width:calc(100% - 34px);background:#173b30ed;color:white;border-radius:6px;padding:5px 8px;z-index:850;font:600 12px system-ui;pointer-events:none}
+#map .leaflet-gl-layer{z-index:3;pointer-events:none}
+#base{max-width:100%}
+</style><header><b>OmaKartta 0.3</b><button onclick="settings.showModal()">Asetukset</button><span id="gps">GPS pois</span></header><section><button onclick="locate()">◎ Paikanna</button><select id="base" onchange="background()"><option value="terrain">Maastokartta</option><option value="vector">Maastokartta HD</option><option value="photo">Ilmakuva</option><option value="hd">Ilmakuva HD</option><option value="ir">Vääräväri-ilmakuva</option></select><label><input id="bounds" type="checkbox" checked onchange="refresh()"> Rajat</label><label><input id="ids" type="checkbox" checked onchange="refresh()"> Tunnukset</label><label><input id="marks" type="checkbox" checked onchange="refresh()"> Pyykit</label></section><div id="view"><div id="map"></div><div id="hdNote" role="status" hidden></div><div id="tools">
+<button id="compass" onclick="enableCompass()" aria-label="Ota kompassi käyttöön"><span id="rose">N<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#edf2f1"/><path d="M16 2l-4 9h8z" fill="#b22038"/><path id="needle" d="M16 4L8 26l8-5 8 5z" fill="#1356bf" visibility="hidden"/></svg></span><span id="heading">Kompassi</span></button>
+<button id="followBtn" aria-pressed="false" onclick="setFollow(!following)">◎ Seuraa</button>
+<button id="expandBtn" onclick="expandMap()">Koko näyttö</button>
+</div></div><div id="trip" hidden>
+<b id="tripTitle" role="status"></b>
+<div><span>Kuljettu matka</span><strong id="tripDist"></strong></div>
+<div><span>Kulunut aika</span><strong id="tripTime"></strong></div>
+<div><span>Nykyinen nopeus</span><strong id="tripSpeed"></strong></div>
+<div><span>Keskinopeus</span><strong id="tripAvg"></strong></div>
+<div><span>GPS-tarkkuus</span><strong id="tripGps"></strong></div>
+<button id="pauseTrip" onclick="togglePause()">Keskeytä</button>
+</div><div id="status" role="status">Lisää API-avain asetuksissa.</div><section><button onclick="mode('distance')">Etäisyys</button><button onclick="mode('area')">Pinta-ala</button><button onclick="mode('point')">+ Oma piste</button><button onclick="nearest()">Lähin raja</button><button onclick="record()" id="rec">Tallenna reitti</button><button onclick="finishMeasure()">Lopeta mittaus</button><button onclick="clearMeasure()">Tyhjennä mittaus</button><div id="editMeasure" hidden><button id="undoVertex" onclick="removeVertex(vertices.length-1)">Peru viimeinen piste</button><button id="deleteVertex" onclick="removeVertex(selectedVertex)">Poista valittu piste</button><button id="saveMeasure" onclick="saveMeasurement()">Tallenna mittaus</button></div></section><section><input id="query" placeholder="Kiinteistötunnus"><button onclick="search()">Hae</button><button onclick="saved()">Omat tallenteet</button></section><small>© Maanmittauslaitos, CC BY 4.0. Rajat ja GPS ovat suuntaa antavia, eivät virallinen rajankäynti.</small><dialog id="pointDialog"><form id="pointForm"><h3>Oma piste</h3>
+<label>Nimi<input id="pinName" required maxlength="80" placeholder="Esim. Mustikkapaikka"></label>
+<label>Symboli<select id="pinType"><option value="dot">Piste</option><option value="hut">Metsäkämppä</option><option value="peg">Rajapyykki</option><option value="berry">Marjapaikka</option><option value="park">Pysäköinti</option></select></label>
+<label>Väri<select id="pinColor"><option value="green">Vihreä</option><option value="blue">Sininen</option><option value="red">Punainen</option><option value="purple">Violetti</option><option value="orange">Oranssi</option></select></label>
+<output id="pinPreview"></output><footer><button type="button" onclick="$('pointDialog').close()">Peruuta</button><button type="submit">Tallenna</button></footer></form></dialog><dialog id="settings"><h3>API-avain</h3><p>Hanki maksuton avain Maanmittauslaitoksen OmaTili-palvelusta. Avain säilytetään tällä laitteella.</p><input id="key" type="password" placeholder="API-avain"><button onclick="saveKey()">Tallenna</button><button onclick="settings.close()">Sulje</button></dialog><dialog id="archive"><h3>Omat tallenteet</h3><div id="entries"></div><button onclick="archive.close()">Sulje</button></dialog><script>
+const $=id=>document.getElementById(id), say=s=>$('status').textContent=s;const root='https://avoin-paikkatieto.maanmittauslaitos.fi/kiinteisto-avoin/simple-features/v3/';const wm='https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/';let api=localStorage.getItem('omakartta-key')||'', map=L.map('map').setView([64.5,26],5), bg, cap, pos, dot, circle, watch, target, active='', vertices=[], recording=false, track=[], timer, serial=0, borderData=[], borderComplete=false;const pegGuide=L.layerGroup().addTo(map);const layers=L.layerGroup().addTo(map), measures=L.layerGroup().addTo(map), own=L.layerGroup().addTo(map), route=L.layerGroup().addTo(map);let data=JSON.parse(localStorage.getItem('omakartta-data')||'{"points":[],"routes":[]}');data.measurements??=[];$('key').value=api;function persist(){try{localStorage.setItem('omakartta-data',JSON.stringify(data));return true}catch(e){say('Tallennustila ei riitä.');return false}}function url(s,p={}){return s+(s.includes('?')?'&':'?')+new URLSearchParams({...p,'api-key':api})}async function json(s,p){let r=await fetch(url(s,p));if(!r.ok)throw Error('Palvelu '+r.status);return r.json()}function saveKey(){api=$('key').value.trim();localStorage.setItem('omakartta-key',api);cap=null;settings.close();background();refresh()}let baseRun=0,detail,vectorLayer,photoTimer,photoAbort,photoRun=0,photoBounds,photoStart=0;
+const libs=new Map(),assets={"gl":["maplibre-gl@4.7.1/dist/maplibre-gl.js","sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj"],"css":["maplibre-gl@4.7.1/dist/maplibre-gl.css","sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V"],"bridge":["@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js","sha384-LIxE/QjpJKC2A91yD40ZisdYtFbgAjl58jqpo9/MUZNgwhqsTfzwrTlqv6nDdzzB"],"proj":["proj4@2.15.0/dist/proj4.js","sha384-xW3INKRIuZiGkhth61Bh5nbna+3oHENli5N2RUsGhI1IuqEnzYMJK9EGgdUVtwo+"],"tiff":["geotiff@2.1.3/dist-browser/geotiff.js","sha384-m5adk5PRgt3JjiYbYoG8oXxc3EgRFKc1aCBgKzyxqxnbYpdiAMlHkR0gVDp03Q/H"]};
+function library(id){
+ if(libs.has(id))return libs.get(id);
+ const [path,hash]=assets[id];
+ const task=new Promise((ok,fail)=>{
+  const css=id==='css',el=document.createElement(css?'link':'script');
+  el.crossOrigin='anonymous';el.integrity=hash;
+  if(css)el.rel='stylesheet';
+  el[css?'href':'src']='https://cdn.jsdelivr.net/npm/'+path;
+  el.onload=ok;el.onerror=()=>{el.remove();libs.delete(id);fail(Error('Kirjastoa ei saatu ladattua'))};
+  document.head.append(el);
+ });
+ libs.set(id,task);return task;
+}
+function note(text){$('hdNote').textContent=text;$('hdNote').hidden=!text}
+function clearDetail(){
+ clearTimeout(photoTimer);photoRun++;photoAbort?.abort();photoBounds=null;
+ if(detail){map.removeLayer(detail);detail=null}
+ if(vectorLayer){map.removeLayer(vectorLayer);vectorLayer=null}
+ note('');
+}
+function mmlRequest(raw){
+ const u=new URL(raw);
+ if(u.origin!=='https://avoin-karttakuva.maanmittauslaitos.fi')return {url:raw};
+ u.searchParams.set('api-key',api);
+ return {url:u.href};
+}
+async function vectorMap(run){
+ note('Maastokartta HD · Ladataan vektorikarttaa…');
+ try{
+  await Promise.all([library('css'),library('gl')]);await library('bridge');
+  if(run!==baseRun)return;
+  const style=url('https://avoin-karttakuva.maanmittauslaitos.fi/vectortiles/stylejson/v20/backgroundmap.json',{TileMatrixSet:'WGS84_Pseudo-Mercator'});
+  const layer=L.maplibreGL({style,interactive:false,attributionControl:false,transformRequest:mmlRequest,padding:0.1});
+  layer.addTo(map);vectorLayer=layer;
+  const gl=layer.getMaplibreMap();
+  let errors=0;
+  const fail=()=>{
+   if(run!==baseRun||vectorLayer!==layer)return;
+   map.removeLayer(layer);vectorLayer=null;
+   note('HD-kartta ei latautunut. Näytetään tavallinen maastokartta.');
+  };
+  gl.on('error',()=>{if(++errors>=4)fail()});
+  gl.once('load',()=>{if(run===baseRun&&vectorLayer===layer)note('Maastokartta HD · Vektorikartta')});
+  setTimeout(()=>{if(run===baseRun&&vectorLayer===layer&&!gl.isStyleLoaded()&&!gl.loaded())fail()},25000);
+ }catch{if(run===baseRun)note('HD-kartta ei käynnistynyt. Näytetään tavallinen maastokartta.')}
+}
+const grid3067='+proj=utm +zone=35 +ellps=GRS80 +units=m +no_defs';
+function photoUrl(kind,box){
+ const [w,s,e,n]=box;
+ const params=new URLSearchParams({service:'WCS',version:'2.0.1',request:'GetCoverage',CoverageID:kind==='ir'?'ortokuva_vaaravari':'ortokuva_vari',format:'image/tiff','geotiff:compression':'LZW','api-key':api});
+ params.append('SUBSET','E('+w+','+e+')');params.append('SUBSET','N('+s+','+n+')');
+ return 'https://avoin-karttakuva.maanmittauslaitos.fi/ortokuvat-ja-korkeusmallit/wcs/v2?'+params;
+}
+function toGrid(ll){return proj4('EPSG:4326',grid3067,[ll.lng,ll.lat])}
+function photoBox(bounds){
+ const corners=[bounds.getNorthWest(),bounds.getNorthEast(),bounds.getSouthEast(),bounds.getSouthWest()].map(toGrid);
+ const x=corners.map(p=>p[0]),y=corners.map(p=>p[1]);
+ return [Math.floor(Math.min(...x))-8,Math.floor(Math.min(...y))-8,Math.ceil(Math.max(...x))+8,Math.ceil(Math.max(...y))+8];
+}
+async function paintPhoto(buffer,bounds,box){
+ const tiff=await GeoTIFF.fromArrayBuffer(buffer),image=await tiff.getImage();
+ const w=image.getWidth(),h=image.getHeight();
+ if(!w||!h||w>4000||h>4000)throw Error();
+ const [west,south,east,north]=image.getBoundingBox();
+ if(Math.abs(west-box[0])>5||Math.abs(north-box[3])>5)throw Error();
+ const rgb=await image.readRGB({interleave:true});
+ const project=ll=>L.CRS.EPSG3857.project(ll);
+ const tl=project(bounds.getNorthWest()),br=project(bounds.getSouthEast());
+ const width=Math.max(2,Math.round(w*(br.x-tl.x)/Math.max(br.x-tl.x,tl.y-br.y)*Math.max(w,h)/w));
+ const height=Math.max(2,Math.round(Math.max(w,h)*(tl.y-br.y)/Math.max(br.x-tl.x,tl.y-br.y)));
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+ const ctx=canvas.getContext('2d'),out=ctx.createImageData(width,height);
+ function source(x,y){
+  const ll=L.CRS.EPSG3857.unproject(L.point(tl.x+(br.x-tl.x)*x/width,tl.y+(br.y-tl.y)*y/height));
+  const [e,n]=toGrid(ll);
+  return [(e-west)*w/(east-west),(north-n)*h/(north-south)];
+ }
+ // Interpolate across small blocks in projected coordinates.
+ const stride=32;
+ function row(y){return Array.from({length:Math.ceil(width/stride)+1},(_,i)=>source(i*stride,y))}
+ let top=row(0),bottom=row(stride),count=0;
+ for(let y=0;y<height;y++){
+  if(y&&y%stride===0){top=bottom;bottom=row(y+stride)}
+  const v=(y%stride+.5)/stride;
+  for(let x=0;x<width;x++){
+   const j=Math.floor(x/stride),u=(x%stride+.5)/stride;
+   const a=top[j],b=top[j+1],c=bottom[j],d=bottom[j+1];
+   const sx=Math.floor((a[0]*(1-u)+b[0]*u)*(1-v)+(c[0]*(1-u)+d[0]*u)*v);
+   const sy=Math.floor((a[1]*(1-u)+b[1]*u)*(1-v)+(c[1]*(1-u)+d[1]*u)*v);
+   if(sx<0||sy<0||sx>=w||sy>=h)continue;
+   const i=(sy*w+sx)*3,k=(y*width+x)*4;
+   if(!(rgb[i]||rgb[i+1]||rgb[i+2]))continue;
+   out.data[k]=rgb[i];out.data[k+1]=rgb[i+1];out.data[k+2]=rgb[i+2];out.data[k+3]=255;count++;
+  }
+ }
+ if(!count)throw Error();
+ ctx.putImageData(out,0,0);
+ return canvas.toDataURL('image/png');
+}
+function requestPhoto(){
+ const kind=$('base').value;
+ if(!api||!['hd','ir'].includes(kind))return;
+ const label=kind==='hd'?'Ilmakuva HD':'Vääräväri-ilmakuva';
+ clearTimeout(photoTimer);
+ const bounds=map.getBounds();
+ if(map.getZoom()<16){
+  clearDetail();note('Lähennä karttaa. Näytetään tavallinen ilmakuva.');return;
+ }
+ if(photoBounds?.contains(bounds)&&detail)return;
+ const run=++photoRun;
+ photoAbort?.abort();
+ if(detail){map.removeLayer(detail);detail=null;photoBounds=null}
+ note(label+' · Haetaan kuvaa…');
+ photoTimer=setTimeout(async()=>{
+  try{
+   await Promise.all([library('proj'),library('tiff')]);
+   if(run!==photoRun)return;
+   const area=bounds.pad(.14),box=photoBox(area);
+   if(box[2]-box[0]>1250||box[3]-box[1]>1250){
+    note('Lähennä karttaa. Näytetään tavallinen ilmakuva.');return;
+   }
+   const ctl=photoAbort=new AbortController();photoStart=Date.now();
+   const limit=setTimeout(()=>ctl.abort(),25000);
+   let buf;
+   try{
+    const response=await fetch(photoUrl(kind,box),{signal:ctl.signal});
+    if(!response.ok)throw Error();
+    buf=await response.arrayBuffer();
+   }finally{clearTimeout(limit)}
+   if(run!==photoRun)return;
+   const src=await paintPhoto(buf,area,box);
+   if(run!==photoRun)return;
+   detail=L.imageOverlay(src,area,{pane:'tilePane',zIndex:5,interactive:false}).addTo(map);
+   photoBounds=area;note(label+' · 0,5 m/pikseli');
+  }catch{if(run===photoRun)note('Tarkkaa kuvaa ei saatu. Näytetään tavallinen ilmakuva.')}
+ },Math.max(380,1400-(Date.now()-photoStart)));
+}
+map.on('moveend',requestPhoto);
+
+async function background(){const run=++baseRun,kind=$('base').value;clearDetail();if(!api)return;try{if(!cap){let r=await fetch(url(wm+'WMTSCapabilities.xml'));if(!r.ok)throw Error(r.status);const xml=await r.text();if(run!==baseRun)return;cap=new DOMParser().parseFromString(xml,'text/xml')}let all=[...cap.getElementsByTagNameNS('*','Layer')], wanted=['photo','hd','ir'].includes(kind)?'ortokuva':'maastokartta';let l=all.find(x=>x.getElementsByTagNameNS('*','Identifier')[0]?.textContent.toLowerCase()===wanted)||all.find(x=>x.getElementsByTagNameNS('*','Identifier')[0]?.textContent.toLowerCase().includes(wanted));if(!l)throw Error('Karttatasoa ei löytynyt');let id=l.getElementsByTagNameNS('*','Identifier')[0].textContent;let res=[...l.getElementsByTagNameNS('*','ResourceURL')].find(x=>x.getAttribute('resourceType')==='tile');let template=res?.getAttribute('template');if(!template)throw Error('Tiiliosoite puuttuu');template=template.replaceAll('{TileMatrixSet}','WGS84_Pseudo-Mercator').replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}').replaceAll('{Style}','default');if(bg)map.removeLayer(bg);bg=L.tileLayer(template+(template.includes('?')?'&':'?')+'api-key='+encodeURIComponent(api),{maxNativeZoom:16,maxZoom:21,attribution:'© Maanmittauslaitos'}).addTo(map);bg.bringToBack();bg.on('tileerror',()=>say('Karttatiilen lataus epäonnistui. Tarkista avain ja yhteys.'));if(kind==='vector')vectorMap(run);else requestPhoto()}catch(e){if(run===baseRun)say('Kartta: '+e.message)}}
+const names=['KiinteistorajanSijaintitiedot','KiinteistotunnuksenSijaintitiedot','RajamerkinSijaintitiedot'];function formatKiinteisto(value){
+ const raw=String(value).trim();
+ const parts=/^\d{1,14}$/.test(raw)?raw.padStart(14,'0').match(/^(\d{3})(\d{3})(\d{4})(\d{4})$/).slice(1):raw.split('-');
+ return parts.length===4 && parts.every((p,i)=>/^\d+$/.test(p)&&p.length<=[3,3,4,4][i])?parts.map(Number).join('-'):raw;
+}
+function prop(f,regex){let p=f.properties||{};return Object.entries(p).find(([k,v])=>regex.test(k)&&['string','number'].includes(typeof v))?.[1]??''}function safe(s){let d=document.createElement('span');d.textContent=s;return d}async function features(name,params){let out=[], next=root+'collections/'+name+'/items', first=true;for(let i=0;i<10&&next;i++){let j=await json(next,first?params:{});out.push(...(j.features||[]));next=j.links?.find(l=>l.rel==='next')?.href;first=false}return {out,complete:!next}}const pegs=[];
+function pegIcon(ll){
+ return L.divIcon({className:'peg-hit'+(target&&ll.equals(target)?' chosen':''),iconSize:[44,44],iconAnchor:[22,22],html:''});
+}
+function choosePeg(next){
+ pegGuide.clearLayers();
+ if(next)measureId++;
+ target=next;
+ for(const p of pegs)p.getElement()?.classList.toggle('chosen',!!next&&p.getLatLng().equals(next));
+ if(next)direction();
+}
+function tapPeg(e){
+ const pt=e.containerPoint;
+ let best=e.target.getLatLng(),dist=Infinity;
+ if(pt&&e.originalEvent?.detail!==0)for(const p of pegs){
+  const ll=p.getLatLng(),d=map.latLngToContainerPoint(ll).distanceTo(pt);
+  if(d<dist){best=ll;dist=d}
+ }
+ if(active==='distance'||active==='area')addVertex(best);else choosePeg(best);
+}
+async function refresh(){if(target&&!$('marks').checked){choosePeg(null);say('Rajapyykin valinta poistettu')}pegs.length=0;let seq=++serial;layers.clearLayers();borderData=[];borderComplete=false;if(!api)return;if(map.getZoom()<14){say('Lähennä karttaa nähdäksesi kiinteistötiedot.');return;}let b=map.getBounds().pad(.15), bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');try{let results=await Promise.all(names.map((n,i)=>($(['bounds','ids','marks'][i]).checked||i===0)?features(n,{bbox,limit:1000}):Promise.resolve({out:[],complete:true})));if(seq!==serial)return;borderData=results[0].out;borderComplete=results[0].complete;results.forEach((r,i)=>{if(!$(['bounds','ids','marks'][i]).checked)return;L.geoJSON(r.out,{style:{color:'#bb1761',weight:2},pointToLayer:(f,ll)=>{let label=prop(f,i===1?/kiinteistotunnus/i:/rajamerkinNumero|rajamerkkinumero|numero/i);let m=i===2?L.marker(ll,{icon:pegIcon(ll),title:'Rajapyykki '+label,alt:'Rajapyykki '+label}):L.circleMarker(ll,{radius:1,color:'#a00052',fillColor:'white',fillOpacity:1});if(label)m.bindTooltip(safe(i===1?formatKiinteisto(label):String(label)),{permanent:true,direction:'right',offset:[i===2?10:0,0],className:'label'});if(i===2){pegs.push(m);m.on('click',tapPeg)}return m}}).addTo(layers)});if(results.some(r=>!r.complete))say('Kaikkia kohteita ei saatu; lähennä karttaa.')}catch(e){if(seq===serial)say('Kiinteistötiedot: '+e.message)}}map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(refresh,350)});
+L.control.scale({imperial:false,metric:true,maxWidth:110,position:'bottomleft'}).addTo(map);
+let following=false,compassOn=false,headingTimer,lastSensor=0;
+function setFollow(on){
+ following=on;
+ $('followBtn').setAttribute('aria-pressed',String(on));
+ $('followBtn').textContent=on?'◎ Seuranta päällä':'◎ Seuraa';
+ if(on)locate();
+}
+map.on('dragstart',()=>setFollow(false));
+function expandMap(){
+ const full=$('view').classList.toggle('full');
+ document.body.classList.toggle('expanded',full);
+ $('expandBtn').textContent=full?'Näytä työkalut':'Koko näyttö';
+ map.invalidateSize({pan:true,animate:false});
+ if(!full)$('view').scrollIntoView({block:'nearest'});
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('view').classList.contains('full')&&!document.querySelector('dialog[open]'))expandMap()});
+function showHeading(deg,source){
+ const valid=Number.isFinite(deg),angle=valid?Math.round((deg%360+360)%360)%360:0;
+ $('needle').setAttribute('visibility',valid?'visible':'hidden');
+ $('needle').setAttribute('transform','rotate('+angle+' 16 16)');
+ $('heading').textContent=valid?source+' '+angle+'°':source;
+ clearTimeout(headingTimer);
+ if(valid)headingTimer=setTimeout(()=>showHeading(null,compassOn?'Suunta —':'Kompassi'),10000);
+}
+function sensorHeading(e){
+ if(!compassOn)return;
+ let h=e.webkitCompassHeading;
+ if(!Number.isFinite(h)&&e.absolute&&Number.isFinite(e.alpha))h=360-e.alpha;
+ if(!Number.isFinite(h)||e.webkitCompassAccuracy<0)return;
+ lastSensor=Date.now();
+ showHeading(h+(window.screen.orientation?.angle??window.orientation??0),'Puhelin');
+}
+async function enableCompass(){
+ if(compassOn){
+  compassOn=false;lastSensor=0;
+  window.removeEventListener('deviceorientation',sensorHeading);
+  window.removeEventListener('deviceorientationabsolute',sensorHeading);
+  showHeading(null,'Kompassi');return;
+ }
+ try{
+  const sensor=window.DeviceOrientationEvent;
+  if(!sensor||sensor.requestPermission&&await sensor.requestPermission()!=='granted')throw Error();
+  compassOn=true;showHeading(null,'Suunta —');
+  window.addEventListener('deviceorientation',sensorHeading);
+  window.addEventListener('deviceorientationabsolute',sensorHeading);
+ }catch{showHeading(null,'Vain GPS');say('Kompassi ei ole käytettävissä. GPS voi näyttää kulkusuunnan liikkeessä.')}
+}
+function updateCourse(c){
+ if(compassOn&&Date.now()-lastSensor<4000)return;
+ if(Number.isFinite(c.heading)&&c.heading>=0&&(c.speed==null||c.speed>0))showHeading(c.heading,'GPS');
+ else showHeading(null,compassOn?'Suunta —':'Kompassi');
+}
+function locate(){if(!navigator.geolocation){setFollow(false);say('Paikannus ei ole käytettävissä.');return}if(watch!==undefined){if(pos)map.setView(pos,Math.max(17,map.getZoom()));return}watch=navigator.geolocation.watchPosition(p=>{let first=!pos;pos=L.latLng(p.coords.latitude,p.coords.longitude);$('gps').textContent='GPS ± '+Math.round(p.coords.accuracy)+' m';if(!dot){dot=L.circleMarker(pos,{radius:7,color:'white',fillColor:'#1675ee',fillOpacity:1}).addTo(map);circle=L.circle(pos,{radius:p.coords.accuracy,color:'#1675ee',weight:1}).addTo(map)}dot.setLatLng(pos);circle.setLatLng(pos).setRadius(p.coords.accuracy);if(first)map.setView(pos,17);else if(following)map.panTo(pos,{animate:false});updateCourse(p.coords);if(recording)tripFix(p);if(target)direction()},e=>{if(e.code===1){navigator.geolocation.clearWatch(watch);watch=undefined;setFollow(false)}if(recording){trip.gps=null;trip.speed=null;trip.last=0;updateTrip()}say('GPS: '+e.message)},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}let measureId=0;function mode(m){measureId++;active=m;vertices=[];shape=m;nodes=[];selectedVertex=-1;editControls();ink.clearLayers();measures.clearLayers();if(m==='distance'||m==='area'){choosePeg(null);ink.addTo(measures)}say(m==='point'?'Napauta karttaa tallentaaksesi pisteen':m?'Napauta karttaa mittauspisteiden lisäämiseksi':'Mittaus lopetettu')}function clearMeasure(){mode('');choosePeg(null)}map.on('click',e=>{if(active==='point'){newPin(e.latlng);active='';return}if(active==='distance'||active==='area')addVertex(e.latlng)});
+const ink=L.layerGroup();
+let shape='',nodes=[],selectedVertex=-1;
+function editControls(){
+ $('editMeasure').hidden=shape!=='distance'&&shape!=='area';
+ $('undoVertex').disabled=!vertices.length;
+ $('deleteVertex').disabled=selectedVertex<0;
+ $('saveMeasure').disabled=vertices.length<(shape==='area'?3:2);
+}
+function selectVertex(i){
+ selectedVertex=i;
+ nodes.forEach((m,j)=>m.getElement()?.classList.toggle('selected',i===j));
+ editControls();
+}
+function removeVertex(i){
+ if(i<0||i>=vertices.length)return;
+ const left=vertices.filter((_,j)=>i!==j);
+ const resume=active||left.length<(shape==='area'?3:2);
+ mode(shape);
+ left.forEach(v=>addVertex(v,false));
+ if(!resume)active='';
+ if(left.length)renderMeasure();
+}
+function saveMeasurement(){
+ if(!['area','distance'].includes(shape)||vertices.length<(shape==='area'?3:2))return;
+ const name=prompt('Anna mittaukselle nimi')?.trim();
+ if(!name)return;
+ data.measurements.push({name,kind:shape,points:vertices.map(v=>[v.lat,v.lng])});
+ if(!persist()){data.measurements.pop();return}
+ renderMeasure();
+ say($('status').textContent+' · Tallennettu: '+name);
+}
+function openMeasurement(p){
+ mode(p.kind);
+ p.points.forEach(([lat,lng])=>addVertex(L.latLng(lat,lng),false));
+ active='';
+ map.fitBounds(p.points,{padding:[32,32],maxZoom:19});
+ renderMeasure();
+}
+
+function finishMeasure(){
+ if((active==='distance'||active==='area')&&vertices.length){active='';renderMeasure()}
+ else if(active)mode('');
+}
+function snapToPeg(ll){
+ const pt=map.latLngToContainerPoint(ll);
+ let best=ll,limit=16;
+ for(const p of pegs){
+  const at=p.getLatLng(),d=map.latLngToContainerPoint(at).distanceTo(pt);
+  if(d<limit){best=at;limit=d}
+ }
+ return best;
+}
+function addVertex(ll,redraw=true){
+ const i=vertices.length;
+ vertices.push(ll);
+ const marker=L.marker(ll,{draggable:true,bubblingMouseEvents:false,zIndexOffset:2000,
+  title:'Mittauspiste '+(i+1),icon:L.divIcon({className:'measure-node',iconSize:[40,40],iconAnchor:[20,20],html:''})}).addTo(measures);
+ nodes.push(marker);
+ marker.on('click',()=>selectVertex(selectedVertex===i?-1:i));
+ marker.on('dragstart',()=>selectVertex(i));
+ marker.on('drag',()=>{vertices[i]=marker.getLatLng();renderMeasure()});
+ marker.on('dragend',()=>{vertices[i]=snapToPeg(marker.getLatLng());marker.setLatLng(vertices[i]);renderMeasure()});
+ if(redraw){selectVertex(-1);renderMeasure()}
+}
+function metres(d){return d.toFixed(1).replace('.',',')+' m'}
+function renderMeasure(){
+ editControls();
+ ink.clearLayers();
+ const n=vertices.length;
+ if(n<2){say(active?'Napauta seuraavaa pistettä tai rajapyykkiä':'Mittaus päättyi yhteen pisteeseen');return}
+ const closed=shape==='area'&&n>=3;
+ const style={interactive:false,color:'#123da0',weight:3};
+ (closed?L.polygon(vertices,style):L.polyline(vertices,style)).addTo(ink);
+ let total=0;
+ for(let i=1;i<n+(closed?1:0);i++){
+  const a=vertices[i-1],b=vertices[i%n],d=map.distance(a,b);
+  total+=d;
+  const p=map.latLngToLayerPoint(a),q=map.latLngToLayerPoint(b);
+  const offset=Math.abs(q.x-p.x)>=Math.abs(q.y-p.y)?[0,-19]:[42,0];
+  L.tooltip({permanent:true,interactive:false,direction:'center',offset,opacity:1,className:'segment-length'})
+   .setLatLng([(a.lat+b.lat)/2,(a.lng+b.lng)/2]).setContent(metres(d)).addTo(ink);
+ }
+ if(closed){
+  const ring=vertices.map(v=>[v.lng,v.lat]);ring.push(ring[0]);
+  const area=turf.area(turf.polygon([ring]));
+  say('Pinta-ala '+area.toFixed(0)+' m² / '+(area/10000).toFixed(4).replace('.',',')+' ha · Piiri '+metres(total));
+ }else say('Kokonaismatka '+metres(total));
+}
+function direction(){pegGuide.clearLayers();if(!pos){say('Käynnistä paikannus ensin');return}let a=turf.point([pos.lng,pos.lat]),b=turf.point([target.lng,target.lat]);const label=drawDistance(pos,[target.lng,target.lat],map.distance(pos,target),pegGuide);say('Rajapyykki: '+label+', suunta '+Math.round((turf.bearing(a,b)+360)%360)+'° (pohjoisesta)')}function drawDistance(start,point,meters,group=measures){
+ const end=L.latLng(point[1],point[0]);
+ const label=meters.toFixed(1).replace('.',',')+' m';
+ const a=map.latLngToLayerPoint(start),b=map.latLngToLayerPoint(end);
+ const offset=Math.abs(b.x-a.x)>=Math.abs(b.y-a.y)?[0,-22]:[48,0];
+ const path=[start,end],opts={interactive:false,dashArray:'8 7',lineCap:'round'};
+ L.polyline(path,{...opts,color:'#fff',weight:7,opacity:1}).addTo(group);
+ L.polyline(path,{...opts,color:'#123da0',weight:4,opacity:1}).addTo(group);
+ if(group===measures)L.circleMarker(end,{radius:5,color:'#fff',weight:2,fillColor:'#123da0',fillOpacity:1,interactive:false}).addTo(group);
+ L.tooltip({permanent:true,direction:'center',offset,className:'boundary-distance',opacity:1,interactive:false})
+ .setLatLng([(start.lat+end.lat)/2,(start.lng+end.lng)/2]).setContent(label).addTo(group);
+ return label;
+}
+async function nearest(){if(!pos){say('Käynnistä paikannus ensin');return}mode('');choosePeg(null);say('Haetaan lähintä rajaa…');const request=measureId,start=pos;try{let b=start.toBounds(2000),r=await features(names[0],{bbox:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(','),limit:1000});if(request!==measureId)return;let best=Infinity, point;for(let f of r.out){let g=f.geometry;if(!g)continue;let lines=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];for(let l of lines){let p=turf.nearestPointOnLine(turf.lineString(l),turf.point([start.lng,start.lat]),{units:'meters'});let d=p.properties.dist;if(d<best){best=d;point=p.geometry.coordinates}}}if(!point){say('Rajoja ei löytynyt 2 km hakualueelta');return}const label=drawDistance(start,point,best);say((r.complete?'Lähin löydetty raja: ':'Osittainen haku, löydetty raja: ')+label)}catch(e){if(request===measureId)say('Rajahaku: '+e.message)}}
+const pinColors=new Map(Object.entries({green:'#116347',red:'#b5223e',blue:'#154fa6',purple:'#713898',orange:'#b34b07'}));
+const symbols=new Map(Object.entries({
+ dot:'<circle cx="12" cy="12" r="5"/>',
+ hut:'<path d="M1 11 12 2l11 9h-3v10h-6v-7h-4v7H4V11z"/>',
+ peg:'<circle cx="12" cy="12" r="8" fill="none" stroke="white" stroke-width="2"/><circle cx="12" cy="12" r="3"/>',
+ berry:'<circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><circle cx="12" cy="19" r="4"/><path d="M12 9Q3 8 4 2Q11 2 12 9M12 9Q13 1 21 2Q20 8 12 9"/>',
+ park:'<path fill-rule="evenodd" d="M6 3h8a6 6 0 010 12h-4v6H6zm4 4v4h4a2 2 0 000-4z"/>'}));
+function pinFace(kind,color){
+ return '<span class="pinFace" style="background:'+(pinColors.get(color)||pinColors.get('green'))+'"><svg viewBox="0 0 24 24" fill="white">'+(symbols.get(kind)||symbols.get('dot'))+'</svg></span>';
+}
+let pendingPin;
+function previewPin(){$('pinPreview').innerHTML=pinFace($('pinType').value,$('pinColor').value)}
+function newPin(ll){
+ pendingPin=[ll.lat,ll.lng];$('pinName').value='';previewPin();$('pointDialog').showModal();
+}
+$('pointForm').onchange=previewPin;
+$('pointDialog').onclose=()=>{if(pendingPin)say('Pisteen lisääminen peruttu');pendingPin=null};
+$('pointForm').onsubmit=e=>{
+ e.preventDefault();const name=$('pinName').value.trim();
+ if(!name||!pendingPin){$('pinName').focus();return}
+ data.points.push({name,ll:pendingPin,kind:$('pinType').value,color:$('pinColor').value});
+ if(!persist()){data.points.pop();$('pointDialog').close();pendingPin=null;return}
+ pendingPin=null;$('pointDialog').close();drawOwn();say('Piste tallennettu: '+name);
+};
+function drawOwn(){
+ own.clearLayers();
+ data.points.forEach(p=>L.marker(p.ll,{title:p.name,icon:L.divIcon({className:'ownPin',iconSize:[36,36],iconAnchor:[18,18],html:pinFace(p.kind,p.color)})}).bindPopup(safe(p.name)).addTo(own));
+}
+
+let trip=null,tripTimer;
+function drawTrack(){
+ route.clearLayers();
+ data.routes.forEach(r=>L.polyline(r.points,{color:'#146b50'}).addTo(route));
+ if(recording&&track.length)L.polyline(track,{color:'#ed7b00'}).addTo(route);
+}
+function elapsed(now){return trip.ms+(trip.paused?0:Math.max(0,now-trip.start))}
+function duration(ms){
+ const t=Math.floor(ms/1000);
+ return [Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+function kmh(v){return Number.isFinite(v)?(v*3.6).toFixed(1).replace('.',',')+' km/h':'—'}
+function tripDistance(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(2).replace('.',',')+' km'}
+function updateTrip(){
+ if(!recording)return;
+ const now=Date.now(),ms=elapsed(now),fresh=trip.last>0&&now-trip.last<15000;
+ $('tripTitle').textContent=trip.paused?'Tallennus tauolla':fresh?'Reitin tallennus käynnissä':'Odotetaan GPS-sijaintia';
+ $('trip').classList.toggle('paused',trip.paused);
+ $('tripDist').textContent=tripDistance(trip.m);
+ $('tripTime').textContent=duration(ms);
+ $('tripSpeed').textContent=kmh(!trip.paused&&fresh?trip.speed:null);
+ $('tripAvg').textContent=kmh(ms?trip.m*1000/ms:null);
+ $('tripGps').textContent=fresh?'± '+Math.round(trip.gps)+' m':'—';
+ $('pauseTrip').textContent=trip.paused?'Jatka':'Keskeytä';
+}
+function tripFix(p){
+ const now=Date.now(),t=p.timestamp||now;
+ if(t<trip.start)return;
+ trip.last=t;trip.gps=p.coords.accuracy;
+ if(trip.paused){updateTrip();return}
+ if(!trip.segment){trip.segment=[];track.push(trip.segment)}
+ const prev=trip.segment.at(-1),d=prev?map.distance(pos,prev):0;
+ const dt=(t-trip.anchor)/1000;
+ trip.speed=Number.isFinite(p.coords.speed)&&p.coords.speed>=0?p.coords.speed:prev&&dt>0?(d>=3?d/dt:0):null;
+ if(!prev||d>=3){
+  trip.m+=d;trip.anchor=t;trip.segment.push([pos.lat,pos.lng]);drawTrack();
+ }
+ updateTrip();
+}
+function togglePause(){
+ if(!recording)return;
+ const now=Date.now();trip.ms=elapsed(now);trip.paused=!trip.paused;
+ trip.start=now;trip.segment=null;trip.speed=null;trip.last=0;
+ updateTrip();
+}
+function record(){
+ if(!recording){
+  if(!navigator.geolocation){say('Paikannus ei ole käytettävissä.');return}
+  track=[];recording=true;
+  trip={start:Date.now(),ms:0,m:0,paused:false,last:0,anchor:0,segment:null};
+  $('trip').hidden=false;$('rec').textContent='Lopeta tallennus';$('rec').classList.add('active');
+  updateTrip();tripTimer=setInterval(updateTrip,1000);
+  say('Pidä sovellus avoinna reitin tallennuksen aikana');locate();return;
+ }
+ if(!trip.paused)togglePause();
+ const summary=tripDistance(trip.m)+' · '+duration(trip.ms)+' · '+kmh(trip.ms?trip.m*1000/trip.ms:null);
+ if(track.length){
+  data.routes.push({name:new Date().toLocaleString('fi-FI'),points:track,meters:trip.m,activeMs:trip.ms});
+  if(!persist()){data.routes.pop();say('Tallennus epäonnistui. Reitti on tauolla. Vapauta tilaa ja yritä uudelleen.');return}
+ }
+ clearInterval(tripTimer);recording=false;$('trip').hidden=true;
+ $('rec').textContent='Tallenna reitti';$('rec').classList.remove('active');drawTrack();
+ say(track.length?'Reitti tallennettu · '+summary:'Ei GPS-pisteitä. Reittiä ei tallennettu.');
+}
+function saved(){let e=$('entries');e.replaceChildren();for(let [type,arr] of Object.entries(data))arr.forEach((p,i)=>{let row=document.createElement('p'), b=document.createElement('button'),del=document.createElement('button');b.textContent=type==='measurements'?(p.kind==='area'?'Pinta-ala · ':'Etäisyys · ')+p.name:p.name;b.onclick=()=>{setFollow(false);if(type==='measurements')openMeasurement(p);else if(type==='points')map.setView(p.ll,18);else {map.fitBounds(p.points,{maxZoom:19});if(p.activeMs!=null)say('Reitti · '+tripDistance(p.meters)+' · '+duration(p.activeMs)+' · '+kmh(p.activeMs?p.meters*1000/p.activeMs:null))}archive.close()};del.textContent='Poista';del.onclick=()=>{if(confirm('Poistetaanko tallenne?')){arr.splice(i,1);if(!persist()){arr.splice(i,0,p);return}drawOwn();drawTrack();saved()}};row.append(b,del);e.append(row)});if(!archive.open)archive.showModal()}async function search(){let q=$('query').value.trim(),parts=q.split('-');if(parts.length!==4||parts.some(x=>!/^\d+$/.test(x))){say('Anna tunnus muodossa 123-456-7-8');return}let compact=parts.map((x,i)=>x.padStart([3,3,4,4][i],'0')).join('');try{let result;for(let value of [compact,q]){let r=await features('PalstanSijaintitiedot',{kiinteistotunnus:value,limit:100});let matches=r.out.filter(f=>String(prop(f,/kiinteistotunnus/i)).replace(/-/g,'')===compact||String(prop(f,/kiinteistotunnus/i))===q);if(matches.length){result=matches;break}}if(!result){say('Tunnusta ei löytynyt tai palvelun hakukenttä ei vastaa oletusta.');return}let l=L.geoJSON(result,{style:{color:'#f08000',weight:4}}).addTo(measures);setFollow(false);map.fitBounds(l.getBounds());say('Kiinteistö '+q)}catch(e){say('Kiinteistöhaku: '+e.message)}}drawOwn();drawTrack();if(api){background();refresh()}else settings.showModal();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></html>
