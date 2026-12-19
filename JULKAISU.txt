@@ -1,0 +1,7 @@
+OmaKartta 0.2 – julkaisuun valmisteltu testiversio
+1. Luo GitHubissa julkinen repository nimeltä omakartta.
+2. Pura ZIP ja lataa kaikki tiedostot repositoryn juureen (index.html suoraan juureen).
+3. Settings > Pages > Deploy from a branch > main > / (root) > Save.
+4. Avaa Pagesin ilmoittama HTTPS-osoite Safarissa ja lisää Koti-valikkoon.
+5. Syötä oma Maanmittauslaitoksen API-avain sovelluksen asetuksissa, älä GitHubiin.
+Karttarajapintoja ei ole testattu oikealla avaimella. Internet tarvitaan. GPS-reitti vaatii sovelluksen pitämisen avoinna. Tallenteet ovat laitekohtaisia.
