@@ -49,7 +49,14 @@ body.expanded{overflow:hidden}
 #hdNote{position:absolute;bottom:calc(30px + env(safe-area-inset-bottom));left:8px;max-width:calc(100% - 34px);background:#173b30ed;color:white;border-radius:6px;padding:5px 8px;z-index:850;font:600 12px system-ui;pointer-events:none}
 #map .leaflet-gl-layer{z-index:3;pointer-events:none}
 #base{max-width:100%}
-</style><header><b>OmaKartta 0.3</b><button onclick="settings.showModal()">Asetukset</button><span id="gps">GPS pois</span></header><section><button onclick="locate()">◎ Paikanna</button><select id="base" onchange="background()"><option value="terrain">Maastokartta</option><option value="vector">Maastokartta HD</option><option value="photo">Ilmakuva</option><option value="hd">Ilmakuva HD</option><option value="ir">Vääräväri-ilmakuva</option></select><label><input id="bounds" type="checkbox" checked onchange="refresh()"> Rajat</label><label><input id="ids" type="checkbox" checked onchange="refresh()"> Tunnukset</label><label><input id="marks" type="checkbox" checked onchange="refresh()"> Pyykit</label></section><div id="view"><div id="map"></div><div id="hdNote" role="status" hidden></div><div id="tools">
+#parcelInfo:not([hidden]){display:flex;align-items:center;justify-content:space-between;background:#fff2da;color:#523009;padding:8px 10px;gap:6px;white-space:pre-line;font-weight:600}
+#view.full #parcelInfo:not([hidden]){position:absolute;bottom:calc(58px + env(safe-area-inset-bottom));left:8px;right:8px;z-index:1050;border-radius:8px}
+#parcelInfo button{min-width:44px;min-height:44px}
+.leaflet-tooltip.label .parcelTap{pointer-events:auto;cursor:pointer;background:transparent;border:0;color:inherit;font:inherit;text-shadow:inherit;padding:7px 3px;margin:-7px -3px}
+
+.peg-hit.parcelPeg:not(.chosen)::before{background:#ffbf21;border-color:#783800;box-shadow:0 0 0 2px white}
+.leaflet-tooltip.edgeLabel{pointer-events:none;background:#fff9ed;color:#6b3003;border:1px solid #b45908;border-radius:6px;padding:2px 5px;font:700 13px system-ui}
+</style><header><b>OmaKartta 0.3.2</b><button onclick="settings.showModal()">Asetukset</button><span id="gps">GPS pois</span></header><section><button onclick="locate()">◎ Paikanna</button><select id="base" onchange="background()"><option value="terrain">Maastokartta</option><option value="vector">Maastokartta HD</option><option value="photo">Ilmakuva</option><option value="hd">Ilmakuva HD</option><option value="ir">Vääräväri-ilmakuva</option></select><label><input id="bounds" type="checkbox" checked onchange="refresh()"> Rajat</label><label><input id="ids" type="checkbox" checked onchange="refresh()"> Tunnukset</label><label><input id="marks" type="checkbox" checked onchange="drawParcelDetails();refresh()"> Pyykit</label></section><div id="view"><div id="map"></div><div id="parcelInfo" hidden><span id="parcelText" role="status"></span><button aria-label="Sulje kiinteistötiedot" onclick="closeParcel()">✕</button></div><div id="hdNote" role="status" hidden></div><div id="tools">
 <button id="compass" onclick="enableCompass()" aria-label="Ota kompassi käyttöön"><span id="rose">N<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#edf2f1"/><path d="M16 2l-4 9h8z" fill="#b22038"/><path id="needle" d="M16 4L8 26l8-5 8 5z" fill="#1356bf" visibility="hidden"/></svg></span><span id="heading">Kompassi</span></button>
 <button id="followBtn" aria-pressed="false" onclick="setFollow(!following)">◎ Seuraa</button>
 <button id="expandBtn" onclick="expandMap()">Koko näyttö</button>
@@ -233,7 +240,7 @@ function tapPeg(e){
  }
  if(active==='distance'||active==='area')addVertex(best);else choosePeg(best);
 }
-async function refresh(){if(target&&!$('marks').checked){choosePeg(null);say('Rajapyykin valinta poistettu')}pegs.length=0;let seq=++serial;layers.clearLayers();borderData=[];borderComplete=false;if(!api)return;if(map.getZoom()<14){say('Lähennä karttaa nähdäksesi kiinteistötiedot.');return;}let b=map.getBounds().pad(.15), bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');try{let results=await Promise.all(names.map((n,i)=>($(['bounds','ids','marks'][i]).checked||i===0)?features(n,{bbox,limit:1000}):Promise.resolve({out:[],complete:true})));if(seq!==serial)return;borderData=results[0].out;borderComplete=results[0].complete;results.forEach((r,i)=>{if(!$(['bounds','ids','marks'][i]).checked)return;L.geoJSON(r.out,{style:{color:'#bb1761',weight:2},pointToLayer:(f,ll)=>{let label=prop(f,i===1?/kiinteistotunnus/i:/rajamerkinNumero|rajamerkkinumero|numero/i);let m=i===2?L.marker(ll,{icon:pegIcon(ll),title:'Rajapyykki '+label,alt:'Rajapyykki '+label}):L.circleMarker(ll,{radius:1,color:'#a00052',fillColor:'white',fillOpacity:1});if(label)m.bindTooltip(safe(i===1?formatKiinteisto(label):String(label)),{permanent:true,direction:'right',offset:[i===2?10:0,0],className:'label'});if(i===2){pegs.push(m);m.on('click',tapPeg)}return m}}).addTo(layers)});if(results.some(r=>!r.complete))say('Kaikkia kohteita ei saatu; lähennä karttaa.')}catch(e){if(seq===serial)say('Kiinteistötiedot: '+e.message)}}map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(refresh,350)});
+async function refresh(){if(target&&!$('marks').checked){choosePeg(null);say('Rajapyykin valinta poistettu')}pegs.length=0;let seq=++serial;layers.clearLayers();borderData=[];borderComplete=false;if(!api)return;if(map.getZoom()<14){say('Lähennä karttaa nähdäksesi kiinteistötiedot.');return;}let b=map.getBounds().pad(.15), bbox=[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].join(',');try{let results=await Promise.all(names.map((n,i)=>($(['bounds','ids','marks'][i]).checked||i===0)?features(n,{bbox,limit:1000}):Promise.resolve({out:[],complete:true})));if(seq!==serial)return;borderData=results[0].out;borderComplete=results[0].complete;results.forEach((r,i)=>{if(!$(['bounds','ids','marks'][i]).checked)return;L.geoJSON(r.out,{style:{color:'#bb1761',weight:2},pointToLayer:(f,ll)=>{let label=prop(f,i===1?/kiinteistotunnus/i:/rajamerkinNumero|rajamerkkinumero|numero/i);let m=i===2?L.marker(ll,{icon:pegIcon(ll),title:'Rajapyykki '+label,alt:'Rajapyykki '+label}):L.circleMarker(ll,{radius:1,color:'#a00052',fillColor:'white',fillOpacity:1});if(label)m.bindTooltip(i===1?parcelButton(label,ll):safe(String(label)),{permanent:true,direction:'right',offset:[i===2?10:0,0],className:'label'});if(i===2){pegs.push(m);m.on('click',tapPeg)}return m}}).addTo(layers)});if(parcelLayer)drawParcelDetails();if(results.some(r=>!r.complete))say('Kaikkia kohteita ei saatu; lähennä karttaa.')}catch(e){if(seq===serial)say('Kiinteistötiedot: '+e.message)}}map.on('moveend',()=>{clearTimeout(timer);timer=setTimeout(refresh,350)});
 L.control.scale({imperial:false,metric:true,maxWidth:110,position:'bottomleft'}).addTo(map);
 let following=false,compassOn=false,headingTimer,lastSensor=0;
 function setFollow(on){
@@ -483,5 +490,162 @@ function record(){
  $('rec').textContent='Tallenna reitti';$('rec').classList.remove('active');drawTrack();
  say(track.length?'Reitti tallennettu · '+summary:'Ei GPS-pisteitä. Reittiä ei tallennettu.');
 }
-function saved(){let e=$('entries');e.replaceChildren();for(let [type,arr] of Object.entries(data))arr.forEach((p,i)=>{let row=document.createElement('p'), b=document.createElement('button'),del=document.createElement('button');b.textContent=type==='measurements'?(p.kind==='area'?'Pinta-ala · ':'Etäisyys · ')+p.name:p.name;b.onclick=()=>{setFollow(false);if(type==='measurements')openMeasurement(p);else if(type==='points')map.setView(p.ll,18);else {map.fitBounds(p.points,{maxZoom:19});if(p.activeMs!=null)say('Reitti · '+tripDistance(p.meters)+' · '+duration(p.activeMs)+' · '+kmh(p.activeMs?p.meters*1000/p.activeMs:null))}archive.close()};del.textContent='Poista';del.onclick=()=>{if(confirm('Poistetaanko tallenne?')){arr.splice(i,1);if(!persist()){arr.splice(i,0,p);return}drawOwn();drawTrack();saved()}};row.append(b,del);e.append(row)});if(!archive.open)archive.showModal()}async function search(){let q=$('query').value.trim(),parts=q.split('-');if(parts.length!==4||parts.some(x=>!/^\d+$/.test(x))){say('Anna tunnus muodossa 123-456-7-8');return}let compact=parts.map((x,i)=>x.padStart([3,3,4,4][i],'0')).join('');try{let result;for(let value of [compact,q]){let r=await features('PalstanSijaintitiedot',{kiinteistotunnus:value,limit:100});let matches=r.out.filter(f=>String(prop(f,/kiinteistotunnus/i)).replace(/-/g,'')===compact||String(prop(f,/kiinteistotunnus/i))===q);if(matches.length){result=matches;break}}if(!result){say('Tunnusta ei löytynyt tai palvelun hakukenttä ei vastaa oletusta.');return}let l=L.geoJSON(result,{style:{color:'#f08000',weight:4}}).addTo(measures);setFollow(false);map.fitBounds(l.getBounds());say('Kiinteistö '+q)}catch(e){say('Kiinteistöhaku: '+e.message)}}drawOwn();drawTrack();if(api){background();refresh()}else settings.showModal();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function saved(){let e=$('entries');e.replaceChildren();for(let [type,arr] of Object.entries(data))arr.forEach((p,i)=>{let row=document.createElement('p'), b=document.createElement('button'),del=document.createElement('button');b.textContent=type==='measurements'?(p.kind==='area'?'Pinta-ala · ':'Etäisyys · ')+p.name:p.name;b.onclick=()=>{setFollow(false);if(type==='measurements')openMeasurement(p);else if(type==='points')map.setView(p.ll,18);else {map.fitBounds(p.points,{maxZoom:19});if(p.activeMs!=null)say('Reitti · '+tripDistance(p.meters)+' · '+duration(p.activeMs)+' · '+kmh(p.activeMs?p.meters*1000/p.activeMs:null))}archive.close()};del.textContent='Poista';del.onclick=()=>{if(confirm('Poistetaanko tallenne?')){arr.splice(i,1);if(!persist()){arr.splice(i,0,p);return}drawOwn();drawTrack();saved()}};row.append(b,del);e.append(row)});if(!archive.open)archive.showModal()}
+let parcelRun=0,parcelLayer;
+const parcelDetails=L.layerGroup().addTo(map);
+let parcelPins=[],parcelEdges=[],parcelStatus='';
+function resetDetail(){
+ parcelDetails.clearLayers();parcelPins=[];parcelEdges=[];parcelStatus='';
+ for(const p of pegs)p.getElement()?.classList.remove('parcelPeg');
+}
+function ringsOf(result){
+ return result.flatMap(f=>f.geometry.type==='Polygon'?f.geometry.coordinates:f.geometry.coordinates.flat());
+}
+function parcelGeometry(rings,points){
+ const edges=[],pins=new Map(),seen=new Set();
+ const key=p=>p.slice(0,2).join(',');
+ const sorted=points.slice().sort((a,b)=>a[1]-b[1]);
+ for(const ring of rings){
+  for(let i=1;i<ring.length;i++){
+   const a=ring[i-1],b=ring[i],sx=111320*Math.cos((a[1]+b[1])*Math.PI/360);
+   const dx=(b[0]-a[0])*sx,dy=(b[1]-a[1])*111320,den=dx*dx+dy*dy;
+   if(!den)continue;
+   const cuts=[{t:0,p:a},{t:1,p:b}];
+   let lo=0,hi=sorted.length;
+   while(lo<hi){const j=(lo+hi)>>1;if(sorted[j][1]<Math.min(a[1],b[1])-.000002)lo=j+1;else hi=j}
+   for(let j=lo;j<sorted.length&&sorted[j][1]<=Math.max(a[1],b[1])+.000002;j++){
+    const p=sorted[j],x=(p[0]-a[0])*sx,y=(p[1]-a[1])*111320;
+    const t=Math.max(0,Math.min(1,(x*dx+y*dy)/den));
+    if(Math.hypot(x-t*dx,y-t*dy)>.15)continue;
+    pins.set(key(p),p);
+    if(Math.min(t,1-t)*Math.sqrt(den)>.15)cuts.push({t,p:[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]});
+   }
+   cuts.sort((a,b)=>a.t-b.t);
+   for(let j=1;j<cuts.length;j++){
+    const u=cuts[j-1].p,v=cuts[j].p,id=[key(u),key(v)].sort().join('|');
+    if(seen.has(id))continue;
+    seen.add(id);
+    const start=L.latLng(u[1],u[0]),end=L.latLng(v[1],v[0]),d=map.distance(start,end);
+    if(d>.01)edges.push({start,end,d});
+   }
+  }
+ }
+ return {pins:[...pins.values()],edges};
+}
+function drawParcelDetails(){
+ parcelDetails.clearLayers();
+ if(!parcelLayer)return;
+ const marks=$('marks').checked;
+ const matches=new Set(parcelPins.map(p=>p[0]+','+p[1]));
+ for(const p of pegs){
+  const ll=p.getLatLng();p.getElement()?.classList.toggle('parcelPeg',marks&&matches.has(ll.lng+','+ll.lat));
+ }
+ const view=map.getBounds().pad(.1);
+ if(marks)for(const p of parcelPins){
+  const ll=L.latLng(p[1],p[0]);if(!view.contains(ll))continue;
+  const ring=L.circleMarker(ll,{radius:12,color:'#813600',weight:2,fillColor:'#ffb42c',fillOpacity:.95,bubblingMouseEvents:false}).addTo(parcelDetails);
+  ring.on('click',()=>{if(active==='distance'||active==='area')addVertex(ll);else choosePeg(ll)});
+ }
+ const used=[];let hidden=false;
+ for(const {start,end,d} of parcelEdges){
+  const a=map.latLngToContainerPoint(start),b=map.latLngToContainerPoint(end);
+  const size=map.getSize(),length=a.distanceTo(b);
+  let low=0,high=1;
+  for(const [v,delta,max] of [[a.x,b.x-a.x,size.x],[a.y,b.y-a.y,size.y]]){
+   if(!delta){if(v<0||v>max)high=-1;continue}
+   const r=-v/delta,t=(max-v)/delta;
+   low=Math.max(low,Math.min(r,t));high=Math.min(high,Math.max(r,t));
+  }
+  if(high<=low)continue;
+  const mid=a.add(b.subtract(a).multiplyBy((low+high)/2));
+  const x=mid.x-(b.y-a.y)*17/(length||1),y=mid.y+(b.x-a.x)*17/(length||1);
+  if(length<43||used.some(p=>Math.abs(p.x-x)<78&&Math.abs(p.y-y)<25)){hidden=true;continue}
+  used.push({x,y});
+  L.tooltip({permanent:true,interactive:false,direction:'center',offset:[x-mid.x,y-mid.y],className:'edgeLabel',opacity:1})
+   .setLatLng(map.containerPointToLatLng(mid)).setContent(metres(d)).addTo(parcelDetails);
+ }
+ $('parcelText').textContent=parcelStatus+(hidden?'\nLähennä nähdäksesi lyhyet rajavälit.':'');
+}
+async function loadParcelDetails(result,run,summary){
+ const rings=ringsOf(result),points=new Map();
+ parcelStatus=summary+'\nHaetaan rajapyykkejä…';
+ parcelEdges=parcelGeometry(rings,[]).edges;drawParcelDetails();
+ let complete=true;
+ for(const f of result){
+  if(run!==parcelRun)return;
+  try{
+   const b=turf.bbox(f);
+   const r=await features(names[2],{bbox:[b[0]-.000005,b[1]-.000002,b[2]+.000005,b[3]+.000002].join(','),limit:1000});
+   if(run!==parcelRun)return;
+   if(!r.complete)complete=false;
+   for(const g of r.out){
+    if(g.geometry?.type!=='Point'){complete=false;continue}
+    const p=g.geometry.coordinates;points.set(p[0]+','+p[1],p);
+   }
+  }catch{complete=false}
+ }
+ if(run!==parcelRun)return;
+ const geo=parcelGeometry(rings,[...points.values()]);
+ parcelPins=geo.pins;parcelEdges=geo.edges;
+ parcelStatus=summary+'\nRajalta löydettyjä pyykkejä: '+parcelPins.length+(complete?'':' · Haku jäi vajaaksi');
+ drawParcelDetails();
+}
+map.on('moveend',drawParcelDetails);
+
+function closeParcel(){resetDetail();
+ parcelRun++;if(parcelLayer)map.removeLayer(parcelLayer);parcelLayer=null;$('parcelInfo').hidden=true
+}
+function parcelButton(label,ll){
+ const b=document.createElement('button');b.type='button';b.className='parcelTap';b.textContent=formatKiinteisto(label);
+ L.DomEvent.disableClickPropagation(b);
+ b.onclick=e=>{e.stopPropagation();$('query').value=b.textContent;search(ll)};
+ return b;
+}
+function parcelCode(value){
+ const q=String(value).trim();
+ if(/^\d{14}$/.test(q))return q;
+ const a=q.split('-');
+ if(a.length!==4||a.some((x,i)=>!/^\d+$/.test(x)||x.length>(i<2?3:4)))return '';
+ return a.map((x,i)=>x.padStart(i<2?3:4,'0')).join('');
+}
+function parcelSize(m){
+ return Math.round(m).toLocaleString('fi-FI')+' m² ('+(m/10000).toFixed(4).replace('.',',')+' ha)';
+}
+function parcelSummary(q,result,ll){
+ const sizes=result.map(f=>turf.area(f));
+ if(sizes.some(a=>!Number.isFinite(a)||a<=0))throw Error('Pinta-alaa ei voitu laskea.');
+ const total=sizes.reduce((a,b)=>a+b,0);
+ let lines=[q+' · Pinta-ala ja rajavälit kartta-arvioita'];
+ if(result.length>1){
+  const index=ll?result.findIndex(f=>turf.booleanPointInPolygon([ll.lng,ll.lat],f)):-1;
+  if(index>=0)lines.push('Valittu palsta '+parcelSize(sizes[index]));
+  lines.push(result.length+' palstaa yhteensä '+parcelSize(total));
+ }else lines.push('Pinta-ala '+parcelSize(total));
+ return lines.join('\n');
+}
+async function search(ll){
+ closeParcel();
+ const run=parcelRun,compact=parcelCode($('query').value);
+ const show=text=>{$('parcelInfo').hidden=false;$('parcelText').textContent=text};
+ if(!compact){show('Anna tunnus muodossa 123-456-7-8 tai 14 numerona.');return}
+ if(!api){show('Lisää API-avain asetuksissa.');return}
+ const q=formatKiinteisto(compact);$('query').value=q;show('Haetaan kiinteistöä '+q+'…');
+ try{
+  const r=await features('PalstanSijaintitiedot',{kiinteistotunnus:compact,limit:100});
+  if(run!==parcelRun)return;
+  if(!r.complete){show('Kaikkia palstoja ei saatu. Yhteispinta-alaa ei näytetä.');return}
+  if(!r.out.length){show('Tunnuksella '+q+' ei löytynyt palstoja.');return}
+  const result=r.out;
+  if(result.some(f=>!['Polygon','MultiPolygon'].includes(f.geometry?.type)||parcelCode(formatKiinteisto(prop(f,/^kiinteistotunnus$/i)))!==compact)){
+   show('Palstojen tunnuksia tai rajoja ei voitu varmistaa.');return
+  }
+  const summary=parcelSummary(q,result,ll);
+  parcelLayer=L.geoJSON(result,{interactive:false,style:{color:'#e17605',weight:4,fillOpacity:.11}}).addTo(map);
+  if(!ll){setFollow(false);map.fitBounds(parcelLayer.getBounds(),{padding:[24,24],maxZoom:19})}
+  $('marks').checked=true;
+  show(summary);
+  loadParcelDetails(result,run,summary).catch(()=>{if(run===parcelRun){parcelStatus=summary+'\nRajavälien haku epäonnistui';show(parcelStatus)}});
+ }catch(e){if(run===parcelRun)show('Kiinteistöhaku epäonnistui. Tarkista yhteys ja yritä uudelleen.')}
+}
+drawOwn();drawTrack();if(api){background();refresh()}else settings.showModal();if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></html>
