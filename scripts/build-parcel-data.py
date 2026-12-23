@@ -130,13 +130,31 @@ def main():
     target = osr.SpatialReference()
     target.ImportFromEPSG(4326)
     target.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
-        output = Path(temp) / "dataset"
-        output.mkdir()
-        sources = [build_source(spec, args.packages, output, target) for spec in SOURCES]
-        manifest = {"schema": 1, "tileSize": SIZE, "attribution": "Suomen ympäristökeskus (Syke), CC BY 4.0", "sources": sources}
-        (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
-        output.rename(args.output)
+    staging = args.output.with_name(args.output.name + ".staging")
+    staging.mkdir(exist_ok=True)
+    sources = []
+    for spec in SOURCES:
+        name = spec[3]
+        directory = staging / name
+        metadata = directory / "source.json"
+        if directory.exists():
+            source = json.loads(metadata.read_text(encoding="utf-8"))
+            if (source["id"] != name or source["group"] != spec[0] or
+                    not all((directory / (tile + ".json.gz")).is_file() for tile in source["tiles"])):
+                raise ValueError(f"{name}: staged data incomplete; use a fresh output path")
+            print(f"{name}: reusing completed tiles", flush=True)
+        else:
+            with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
+                output = Path(temp)
+                source = build_source(spec, args.packages, output, target)
+                ready = output / name
+                (ready / "source.json").write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+                ready.rename(directory)
+        sources.append(source)
+    manifest = {"schema": 1, "tileSize": SIZE, "attribution": "Suomen ympäristökeskus (Syke), CC BY 4.0", "sources": sources}
+    (staging / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    staging.rename(args.output)
+
 
 if __name__ == "__main__":
     main()
