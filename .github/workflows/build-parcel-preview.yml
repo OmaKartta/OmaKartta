@@ -1,0 +1,20 @@
+name: Build parcel preview data
+on:
+  push:
+    branches: [omakartta-1.7.7-aineistojulkaisu]
+    paths: [.github/workflows/build-parcel-preview.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-gdal
+      - run: /usr/bin/python3 scripts/build-parcel-data.py --preview-without-flood --output parcel-data
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add parcel-data
+          git commit -m 'Add groundwater and conservation tiles'
+          git push
