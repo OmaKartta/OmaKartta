@@ -124,6 +124,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--packages", type=Path, help="directory with predownloaded ZIP packages")
     parser.add_argument("--output", type=Path, default=Path("parcel-data"))
+    parser.add_argument("--preview-without-flood", action="store_true",
+                        help="build a development dataset without flood packages")
     args = parser.parse_args()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.output.exists():
@@ -132,10 +134,12 @@ def main():
     target = osr.SpatialReference()
     target.ImportFromEPSG(4326)
     target.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    staging = args.output.with_name(args.output.name + ".staging")
+    staging = args.output.with_name(args.output.name + (".preview.staging" if args.preview_without_flood else ".staging"))
     staging.mkdir(exist_ok=True)
     sources = []
     for spec in SOURCES:
+        if args.preview_without_flood and spec[0] == "flood":
+            continue
         name = spec[3]
         directory = staging / name
         metadata = directory / "source.json"
@@ -154,6 +158,8 @@ def main():
                 ready.rename(directory)
         sources.append(source)
     manifest = {"schema": 1, "tileSize": SIZE, "attribution": "Suomen ympäristökeskus (Syke), CC BY 4.0", "sources": sources}
+    if args.preview_without_flood:
+        manifest["previewWithoutFlood"] = True
     (staging / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
     staging.rename(args.output)
 
