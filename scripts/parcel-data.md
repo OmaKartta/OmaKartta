@@ -6,7 +6,7 @@ osuvat tiedostot ja testaa leikkauksen koko palstan aluegeometrialla.
 
 ## Aineistojen valmistelu
 
-Tarvitset Python 3:n, GDALin Python-sidokset ja GEOSin (esimerkiksi Debianin
+Tarvitset Python 3:n, GDALin Python-sidokset, GEOSin ja Deflate64-pakkausta tukevan `unzip`-komennon (esimerkiksi Debianin
 `python3-gdal`). Tulva-arkistot ovat yli 5 Gt kappaleelta ja puretut GeoPackaget
 selvästi suurempia. Varaa vähintään 35 Gt vapaata levytilaa kohdelevylle.
 Aineistot käsitellään yksi paketti kerrallaan.
