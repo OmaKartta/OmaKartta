@@ -16,7 +16,7 @@ Aineistot käsitellään yksi paketti kerrallaan.
 ```
 
 Jos ZIP-tiedostot ovat valmiina, käytä lisäksi `--packages /polku/paketteihin`.
-Tee päivitys aina uuteen tyhjään kohdehakemistoon. Työkalu luo hakemiston vasta,
+Tee jokainen uusi aineistopäivitys uuteen tyhjään kohdehakemistoon. Jos ajo keskeytyy, käynnistä sama komento uudelleen samoilla lähtöaineistoilla. Työkalu käyttää kohteen .staging-hakemistossa olevat valmiit lähteet uudelleen. Valitse uusi kohde, jos lähtöaineistot vaihtuvat. Työkalu luo hakemiston vasta,
 kun kaikki aineistot on käsitelty ja hakemistoindeksi valmis. Kopioi samalle
 esikatselutasolle kehityshaaran `index.html`, `sw.js` ja sivuston muut tiedostot
 ja palvele hakemistoa HTTP-palvelimella. Julkinen sivusto tarvitsee koodin rinnalle
