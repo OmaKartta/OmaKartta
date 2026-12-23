@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
@@ -21,8 +22,8 @@ SOURCES = [
     ("protection", "Valtion luonnonsuojelualueet", DOWNLOADS, "luonnonsuojelualueet_valtio", ["LsAlueValtio"], None),
     ("protection", "Yksityiset luonnonsuojelualueet", DOWNLOADS, "luonnonsuojelualueet_yksityinen", ["LsAlueYks"], None),
     ("protection", "Natura 2000", DOWNLOADS, "natura", ["natura2000sac_alueet", "natura2000spa_alueet"], None),
-    ("flood", "Vesistötulva 1/100 vuotta", FLOODS, "tulvavaaravyohykkeet_vesisto", ["maartlvves0100"], "syvysuojluokka_id"),
-    ("flood", "Meritulva 1/100 vuotta", FLOODS, "tulvavaaravyohykkeet_meri", ["maartlvmeri0100"], "syvsuojluokka_id"),
+    ("flood", "Vesistötulva 1/100 vuotta", FLOODS, "tulvavaaravyohykkeet_vesisto", ["maartlvves0100syv"], "syvysuojluokka_id"),
+    ("flood", "Meritulva 1/100 vuotta", FLOODS, "tulvavaaravyohykkeet_meri", ["maartlvmeri0100syv"], "syvsuojluokka_id"),
 ]
 
 def polygons(geometry):
@@ -92,8 +93,9 @@ def build_source(spec, packages, output, target):
             if field:
                 member, = [i for i in zipped.infolist() if i.filename.lower().endswith(".gpkg")]
                 path = scratch / "source.gpkg"
-                with zipped.open(member) as source, path.open("wb") as destination:
-                    shutil.copyfileobj(source, destination, length=1024 * 1024)
+                with path.open("wb") as destination:
+                    subprocess.run(["unzip", "-p", str(archive.resolve()), member.filename],
+                                   stdout=destination, check=True)
                 data = ogr.Open(str(path))
                 layers = [data.GetLayerByName(layer) for layer in names]
                 if any(layer is None for layer in layers):
